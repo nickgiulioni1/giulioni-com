@@ -8,9 +8,11 @@ S=json.loads((ROOT/'site.json').read_text())
 STAT='<span class="stat-properties">'+e(S['properties_touched'])+' properties touched</span>'
 POD=e(S['podcast_line'])
 TEL='<a href="'+S['phone_tel']+'">'+S['phone_display']+'</a>'
+CALL_OR_TEXT='Call or text '+S['phone_display']
+AREA_TEL=f'<a href="{S["phone_tel"]}">{e(CALL_OR_TEXT)}</a>'
 NAV=[('/sell/','Sell'),('/buy/','Buy'),('/areas/','Areas'),('/about/','About')]
 
-def header(path):
+def header(path, phone_label=''):
     def link(href,label):
         a='<a href="'+href+'"'+(' aria-current="page"' if path.startswith(href) else '')+'>'+label+'</a>'
         if href!='/areas/': return a
@@ -20,19 +22,21 @@ def header(path):
     return ('<a class="skip-link" href="#main">Skip to content</a><header class="site-header"><div class="site-header-inner">'
         '<p class="site-name"><a href="/"><span class="site-name__name">Nick Giulioni</span><span class="site-name__place">Carmel · Westfield · Fishers</span></a></p>'
         '<nav class="site-nav" aria-label="Primary">'+links+'</nav>'
-        '<div class="site-actions"><a class="header-phone" href="'+S['phone_tel']+'">'+S['phone_display']+'</a>'
+        '<div class="site-actions"><a class="header-phone" href="'+S['phone_tel']+'"'+phone_label+'>'+S['phone_display']+'</a>'
         '<a class="contact-link" href="/contact/"'+(' aria-current="page"' if path=='/contact/' else '')+'>Request a consult</a></div></div></header>')
 
-FOOTER=('<footer class="site-footer"><div class="footer-top">'
-    '<div class="footer-brand"><p class="footer-name">Nick Giulioni</p><p class="footer-tag">Buyer and seller representation in Carmel, Westfield, Fishers, North Indianapolis, Noblesville, and Zionsville, Indiana.</p></div>'
-    '<nav class="footer-nav" aria-label="Footer"><p class="footer-heading">Explore</p><a href="/sell/">Sell</a><a href="/buy/">Buy</a><a href="/areas/">Areas</a><a href="/about/">About</a><a href="/podcast/">Podcast</a><a href="/contact/">Contact</a></nav>'
-    '<nav class="footer-areas" aria-label="Area guides"><p class="footer-heading">Area guides</p>'+''.join('<a href="/areas/'+slug+'/">'+city+'</a>' for slug,city in [('carmel','Carmel'),('westfield','Westfield'),('fishers','Fishers'),('north-indianapolis','North Indianapolis'),('noblesville','Noblesville'),('zionsville','Zionsville')])+'</nav>'
-    '<div class="footer-contact"><p class="footer-heading">Contact</p><a href="'+S['phone_tel']+'">'+S['phone_display']+'</a><a href="mailto:'+S['email']+'">'+S['email']+'</a></div>'
-    '</div><div class="footer-legal">'
-    '<p class="disclosure">Nick Giulioni is an Indiana real estate broker affiliated with T&amp;H Realty Services, <span class="nowrap">760 E. 52nd St</span>, <span class="nowrap">Indianapolis, IN 46205</span>, <span class="nowrap">317-255-7767</span>.</p>'
-    '<p class="housing"><img src="/assets/equal-housing.svg" width="28" height="28" alt="Equal Housing Opportunity"> Equal Housing Opportunity.</p>'
-    '</div><div class="footer-base"><div class="footer-links"><a href="/privacy/">Privacy</a><a href="https://www.linkedin.com/in/nickgiulioni">LinkedIn</a></div>'
-    '<p class="copyright">© 2026 Nick Giulioni</p></div></footer>')
+def footer(phone_label=''):
+    return ('<footer class="site-footer"><div class="footer-top">'
+        '<div class="footer-brand"><p class="footer-name">Nick Giulioni</p><p class="footer-tag">Buyer and seller representation in Carmel, Westfield, Fishers, North Indianapolis, Noblesville, and Zionsville, Indiana.</p></div>'
+        '<nav class="footer-nav" aria-label="Footer"><p class="footer-heading">Explore</p><a href="/sell/">Sell</a><a href="/buy/">Buy</a><a href="/areas/">Areas</a><a href="/about/">About</a><a href="/podcast/">Podcast</a><a href="/contact/">Contact</a></nav>'
+        '<nav class="footer-areas" aria-label="Area guides"><p class="footer-heading">Area guides</p>'+''.join('<a href="/areas/'+slug+'/">'+city+'</a>' for slug,city in [('carmel','Carmel'),('westfield','Westfield'),('fishers','Fishers'),('north-indianapolis','North Indianapolis'),('noblesville','Noblesville'),('zionsville','Zionsville')])+'</nav>'
+        '<div class="footer-contact"><p class="footer-heading">Contact</p><a href="'+S['phone_tel']+'"'+phone_label+'>'+S['phone_display']+'</a><a href="mailto:'+S['email']+'">'+S['email']+'</a></div>'
+        '</div><div class="footer-legal">'
+        '<p class="disclosure">Nick Giulioni is an Indiana real estate broker affiliated with T&amp;H Realty Services, <span class="nowrap">760 E. 52nd St</span>, <span class="nowrap">Indianapolis, IN 46205</span>, <span class="nowrap">317-255-7767</span>.</p>'
+        '<p class="housing"><img src="/assets/equal-housing.svg" width="28" height="28" alt="Equal Housing Opportunity"> Equal Housing Opportunity.</p>'
+        '</div><div class="footer-base"><div class="footer-links"><a href="/privacy/">Privacy</a><a href="https://www.linkedin.com/in/nickgiulioni">LinkedIn</a></div>'
+        '<p class="copyright">© 2026 Nick Giulioni</p></div></footer>')
+
 
 def form(source,review=False):
     fields=''
@@ -51,10 +55,16 @@ def slot(source):
 
 def section(title,text,cls='editorial'): return '<section class="'+cls+'"><h2>'+title+'</h2><p>'+text+'</p></section>'
 
-def cta(label='Request a consult'):
-    return ('<section class="closing-cta"><div class="closing-cta__inner"><p class="closing-title">Let’s talk through <em>your next move</em></p>'
+def cta(label='Request a consult', area=False):
+    heading = '<p class="closing-title">Let’s talk through <em>your next move</em></p>'
+    contact = 'Or call '+TEL+'.'
+    if area:
+        heading = '<h2 class="closing-title">Let\'s talk through <em>your next move</em></h2>'
+        contact = AREA_TEL+f'<br><a href="mailto:{S["email"]}">Email {S["email"]}</a>'
+    return ('<section class="closing-cta"><div class="closing-cta__inner">'+heading+
         '<div class="closing-actions"><a class="btn btn-primary btn-large" href="/contact/">'+label+'</a>'
-        '<p class="closing-note">Or call '+TEL+'.<span class="closing-promise">I respond personally, usually the same day.</span>'+'</p><p class="signoff"><span>Talk soon,</span>Nick</p></div></div></section>')
+        '<p class="closing-note">'+contact+'<span class="closing-promise">I respond personally, usually the same day.</span>'+'</p><p class="signoff"><span>Talk soon,</span>Nick</p></div></div></section>')
+
 
 # Schematic line maps of places named in the copy. Decorative and not to scale; the
 # same places are named in the adjacent text, so each drawing is hidden from assistive tech.
@@ -275,19 +285,21 @@ def area_photo(slug):
     if not item.get('credit'): raise ValueError('area_photos.'+slug+' needs a credit')
     return '<section class="town-photo">'+photo(AREA_DIR,item,'(max-width: 1240px) calc(100vw - 2.5rem), 1200px','town-photo__figure')+'</section>'
 
-def guide(groups):
-    out=''
-    for title,items in groups:
-        body=''
-        for h,text,source in items:
-            body+='<div class="guide-item"><h3>'+h+'</h3><p>'+text+'</p>'+(f'<p class="source">{source}</p>' if source else '')+'</div>'
-        out+='<section class="guide-group"><h2>'+title+'</h2><div class="guide-items">'+body+'</div></section>'
-    return out
+def guide_section(title, *items, prose=False):
+    # Keep the normal paragraph and list margins for longer passages.
+    item_class = '' if prose else ' class="guide-item"'
+    body = '\n'.join(f'<div{item_class}>{item}</div>' for item in items)
+    return f'<section class="guide-group"><h2>{e(title)}</h2><div class="guide-items">\n{body}\n</div></section>'
 
-def guide_cta(city):
-    others=[(slug,c) for slug,c,_ in ALL_AREAS if c!=city]
-    return ('<aside class="guide-cta"><div class="guide-cta__text"><p class="guide-cta__title">Comparing '+city+' with nearby areas?</p><p>Read the other guides, then bring your shortlist to a consult.</p></div>'
-        '<div class="guide-cta__actions">'+''.join(f'<a class="guide-cta__link" href="/areas/{slug}/">{c} <span aria-hidden="true">→</span></a>' for slug,c in others)+'</div></aside>')
+
+def guide_cta(current, title):
+    others = [(f'/areas/{slug}/', city) for slug, city, _ in ALL_AREAS if slug != current]
+    others.append(('/areas/', 'All area guides'))
+    links = ''.join(f'<a class="guide-cta__link" href="{url}">{e(label)} <span aria-hidden="true">→</span></a>'
+                    for url, label in others)
+    return (f'<section class="guide-cta"><div class="guide-cta__text"><h2 class="guide-cta__title">{e(title)}</h2></div>'
+            f'<div class="guide-cta__actions">{links}</div></section>')
+
 
 def page(path,title,description,h1,body,card='home',noindex=False,hero=False,kicker='Central Indiana real estate',deck='',actions='',extra='',art='',variant=''):
     url='https://giulioni.com'+path
@@ -310,7 +322,8 @@ def page(path,title,description,h1,body,card='home',noindex=False,hero=False,kic
     slug=('home' if path=='/' else path.strip('/').replace('/','-').replace('.html',''))
     dest=ROOT/('404.html' if path=='/404.html' else path.lstrip('/')+'index.html'); dest.parent.mkdir(parents=True,exist_ok=True)
     main=(heading+body).replace('new-build','<span class="nowrap">new-build</span>')
-    dest.write_text('<!doctype html>\n<html lang="en"><head>'+head+'</head><body class="page-'+slug+'">'+header(path)+'<main id="main" class="page-main">'+main+'</main>'+FOOTER+'</body></html>\n')
+    phone_label = f' aria-label="{e(CALL_OR_TEXT)}"' if path.startswith('/areas/') and path != '/areas/' else ''
+    dest.write_text('<!doctype html>\n<html lang="en"><head>'+head+'</head><body class="page-'+slug+'">'+header(path, phone_label)+'<main id="main" class="page-main">'+main+'</main>'+footer(phone_label)+'</body></html>\n')
 
 def media_entries():
     entries = []
@@ -346,9 +359,17 @@ HOME=('<section class="home-hero"><div class="hero-grid">'
     '<section class="towns"><div class="towns-head"><div><p class="section-label">Area guides</p><h2>Find the town that fits <em>your day</em></h2></div><div class="towns-head__aside"><p>Choose the daily routine first. Then choose the home.</p><a class="text-link" href="/areas/">See every area guide</a></div></div>'+towns('h3')+more_towns()+'</section>'
     +slot('sell-or-rent-home')+cta())
 
-AREA_ACTIONS='<a class="btn btn-primary btn-large" href="/contact/">Request a consult</a>'+CALL_LINK
-def area_page(slug,city,title,description,deck,groups,h1=None,county='Hamilton County'):
-    page('/areas/'+slug+'/',title,description,h1 or 'Living in '+city+', Indiana',area_photo(slug)+guide(groups)+guide_cta(city)+cta(),card='areas',kicker='Area guide · '+county+', Indiana',deck=deck,actions=AREA_ACTIONS,extra=area_switch(slug),art='<div class="page-header__art">'+MAPS[slug]+MAP_NOTE+'</div>',variant='area')
+AREA_ACTIONS = '<a class="btn btn-primary btn-large" href="/contact/">Request a consult</a><p class="hero-call">'+AREA_TEL+'</p>'
+SELLER_ACTIONS = ('<div class="hero-actions"><a class="btn btn-primary" href="/contact/">Request a seller consult</a>'
+                  '<a class="hero-link" href="/sell/#sell-or-rent">Ask about sell or rent</a></div>')
+
+
+def area_page(slug, title, description, kicker, h1, lead, nearby, *sections):
+    body = '\n'.join([area_photo(slug), *sections, guide_cta(slug, nearby), cta(area=True)])
+    page(f'/areas/{slug}/', title, description, h1, body, card='areas', kicker=e(kicker),
+         deck=e(lead, quote=False), actions=AREA_ACTIONS, extra=area_switch(slug),
+         art='<div class="page-header__art">'+MAPS[slug]+MAP_NOTE+'</div>', variant='area')
+
 
 def build():
     page('/', 'Nick Giulioni | Carmel, Westfield and Fishers real estate broker', 'Buyer and seller help in Carmel, Westfield, Fishers, North Indianapolis, Noblesville, and Zionsville from an investor with renovation experience and T&H Realty Services broker.', '', HOME, hero=True)
@@ -362,78 +383,314 @@ def build():
     page('/buy/', 'Buying a home in Carmel, Westfield or Fishers | Nick Giulioni', 'Compare towns, home condition and new-build choices with a personal buyer consult for Indianapolis’ north side and suburbs from Nick Giulioni.', 'Buying north of Indy? Start with the right town.', section('Choose your everyday routine','Start with where you need to be, what you want nearby, and how much house you want to look after. Compare <a href="/areas/carmel/">Carmel</a>, <a href="/areas/westfield/">Westfield</a>, and <a href="/areas/fishers/">Fishers</a>, or look at <a href="/areas/north-indianapolis/">north Indianapolis</a>, <a href="/areas/noblesville/">Noblesville</a> and <a href="/areas/zionsville/">Zionsville</a>, before narrowing the home list.','lede-block')+'<section class="pair"><div class="pair-item"><h2>Look beyond the finishes</h2><p>For an existing home, we can talk through condition, likely projects, and what to ask an inspector. For a new build, we can compare the base plan with options, timing, and the finished cost. My renovation background helps frame the questions; specialist inspections still matter.</p></div><div class="pair-item"><h2>What a buyer consult covers</h2><p>We discuss your budget, timing, location, and tolerance for projects. Then we agree on the next steps, including financing conversations and a plan for seeing homes. Live listing search comes later. For now, tell me what you are looking for.</p></div></section>'+cta('Request a buyer consult'),card='buy',kicker='Buying · Indianapolis north side &amp; suburbs',deck='Choose the everyday routine first. Then look beyond the finishes.',art='<div class="page-header__art">'+COUNTY+'</div>',variant='area')
     page('/areas/', 'Carmel, Westfield, Fishers and nearby: where to live | Nick Giulioni', 'A practical starting point for choosing between Carmel, Westfield, Fishers, North Indianapolis, Noblesville, and Zionsville.', 'Carmel, Westfield, Fishers and nearby', '<section class="towns towns--index">'+towns(items=ALL_AREAS)+'</section>'+cta(),card='areas',kicker='Area guides · Central Indiana',deck='Choose the daily routine first. Then choose the home. Explore guides for Carmel, Westfield, Fishers, North Indianapolis, Noblesville, and Zionsville.',art='<div class="page-header__art">'+COUNTY+'</div>',variant='area')
 
-    CARMEL_SRC='<a href="https://www.carmel.in.gov/our-city/resident/arts-design-district">'
-    area_page('carmel','Carmel','Living in Carmel, Indiana: real estate guide | Nick Giulioni', 'Living in Carmel, Indiana: compare the Arts and Design District, home choices and renovation tradeoffs with a local broker.',
-     'Compare the Arts and Design District, home choices and renovation tradeoffs with a broker who lives in Carmel.',[
-     ('Start with your routine',[
-      ('Is Carmel the right fit?','Start your Carmel search with the routine you want. If you picture coffee, galleries, and a walk through the Arts and Design District, spend time there before choosing a home. If privacy and a large yard matter more than being near that activity, look beyond the district and compare the actual lots.',''),
-      ('Make the drive part of your search','Before you narrow a Carmel home search to one neighborhood, drive from it to work and your regular errands. Try your normal departure time and your evening return. A home near a favorite destination still needs to work for the rest of your week.','')]),
-     ('The Arts and Design District and the Monon',[
-      ('A condo near the district, or a house to renovate?','The city describes apartments and condos around the Arts and Design District. That can be a useful starting point if you want less outdoor upkeep. For any existing house you consider, weigh the floor plan and condition against the cost of changing them. If you prefer a new build, ask which finishes and site work are included rather than comparing the advertised starting price alone.','Source: '+CARMEL_SRC+'City of Carmel district guide</a><span class="source-date">Checked November 18, 2026</span>'),
-      ('Walk the route you would use','The Monon Greenway runs through the district, according to the city. Walk the route from a home you are considering to the places you would use, including crossings and the trip back. Being in Carmel is different from being a comfortable walk from the district.','Source: '+CARMEL_SRC+'Carmel Arts and Design District guide</a><span class="source-date">Checked November 18, 2026</span>')]),
-     ('Before you commit',[
-      ('Confirm the school boundary','For a Carmel address, consult Carmel Clay Schools’ official site and confirm the applicable district and enrollment requirements before making a decision.','Source: <a href="https://www.ccs.k12.in.us/">Carmel Clay Schools</a><span class="source-date">Checked November 18, 2026</span>'),
-      ('Budget for the house behind the finishes','An updated kitchen does not answer questions about an older home’s systems or prior alterations. I can help you separate the cosmetic wish list from work that needs an inspection or a contractor’s estimate. For a new home, we can review the specification alongside your move-in budget.','')])])
-    area_page('westfield','Westfield','Living in Westfield, Indiana: Grand Park and new builds | Nick Giulioni', 'Compare new-build and existing homes in Westfield, Indiana, with Grand Park, your commute and the full project cost in mind.',
-     'Compare new-build and existing homes with Grand Park, your commute and the full project cost in mind.',[
-     ('Start with your week',[
-      ('Start with how you would use Westfield','Put Westfield on your list if choosing a floor plan and comparing a builder’s proposal with an existing home appeals to you. If Grand Park is part of your week, include it in your location search. If you need a home on a firm near-term date, keep completed homes in the comparison instead of relying on a proposed completion date.',''),
-      ('Test the routes that matter to you','Make separate trips from a possible Westfield address to work, errands, and any regular sports commitments. Drive them when you would normally go. If a house suits your budget but the trip does not suit your schedule, broaden the search before you compromise on the routine.','')]),
-     ('New build or existing home',[
-      ('Compare the finished cost, not just the base plan','For a new build, request a written breakdown of the lot, options, allowances, and work due after closing. For an existing home, price the immediate repairs and any changes you would want. Bring both totals to the same conversation so a lower starting number does not hide a larger project.',''),
-      ('Plan for timing as well as repairs','With a builder, ask how selections, walkthroughs, and changes to the delivery schedule are handled. With an existing Westfield home, decide which projects must happen before you move in and which can wait. I help turn those questions into a practical list for the consult.','')]),
-     ('Places to check first',[
-      ('Grand Park, downtown, and time outside','Use <a href="https://grandpark.org/">Grand Park’s official site</a> to check the campus and event information for your visit. Then spend time downtown and use the <a href="https://www.westfieldin.gov/">City of Westfield’s parks and trail information</a> to plan a route you would use away from the campus. Treat these as separate stops when comparing locations.','<span class="source-date">Sources checked November 18, 2026</span>'),
-      ('Verify enrollment for the property','Check the address and current enrollment process with Westfield Washington Schools; use the district’s own information rather than assuming an assignment from a listing.','Source: <a href="https://www.wws.k12.in.us/">Westfield Washington Schools</a><span class="source-date">Checked November 18, 2026</span>')])])
-    area_page('fishers','Fishers','Living in Fishers, Indiana: Fishers District and downtown | Nick Giulioni', 'Compare Fishers District and downtown Fishers, then weigh home condition, travel routes and your everyday routine before buying.',
-     'Compare Fishers District and downtown Fishers, then weigh home condition, travel routes and your everyday routine.',[
-     ('Start with your routine',[
-      ('Which version of your day are you buying?','If Fishers District is where you expect to spend an evening, visit it before touring nearby homes. If downtown Fishers and the Nickel Plate Trail draw you in, begin there instead. If walking from home is essential, skip properties until you have checked the actual route rather than treating a Fishers mailing address as a promise.',''),
-      ('Try both the daily drive and the evening trip','Route your workday from each Fishers neighborhood on the shortlist, then try the trip to your preferred evening stop. Check where you would park or cross on foot. Keep those trips in your comparison even when two homes look similar on paper.','')]),
-     ('The house itself',[
-      ('Choose a layout for the way you live','In a Fishers home search, compare the spaces you will use every day: entry, kitchen, workspace, and outdoor area. For an existing house, ask whether a proposed change is a simple finish update or a layout project. For a new home, compare the selected plan and lot with the final specification, not only the model you toured.',''),
-      ('Separate location from project scope','Liking the neighborhood does not settle what a house needs. We can list the work you see, the questions for an inspector, and the improvements you might defer. If the home is being built, ask how the warranty and unfinished items will be handled after handover.','')]),
-     ('Downtown, the District, and the trail',[
-      ('Downtown Fishers, Fishers District, and the trail','Visit downtown Fishers and Fishers District as distinct destinations. The city’s Nickel Plate Trail guide describes connections between neighborhoods, commercial areas, and the downtown Nickel Plate District. Use the route to plan a walk, then check how a particular home connects to it.','Source: <a href="https://fishersin.gov/nickel-plate-trail/">City of Fishers trail guide</a><span class="source-date">Checked November 18, 2026</span>'),
-      ('Look up the assigned district','For a home in Fishers, start with Hamilton Southeastern’s official district site and verify the property’s district boundary and enrollment details directly.','Source: <a href="https://www.hseschools.org/">Hamilton Southeastern Schools</a><span class="source-date">Checked November 18, 2026</span>')])])
+    area_page(
+        'carmel',
+        'Carmel, Indiana Real Estate Agent and Area Guide | Nick Giulioni',
+        f'Buying or selling in Carmel, Indiana? Work with Nick Giulioni, a Carmel resident and investor with {S["properties_touched"]} properties touched. Compare the Arts and Design District, older homes, and new builds.',
+        'Area guide · Hamilton County, Indiana',
+        'Carmel, Indiana real estate, from someone who lives here',
+        "I'm Nick, a Carmel resident and an Indiana real estate broker with T&H Realty Services. Before I ever represented a buyer or seller, I spent years buying, renovating, and renting homes around Central Indiana. So when we look at a Carmel house together, I look past the finishes and ask what the house actually needs.",
+        'Comparing Carmel with nearby areas?',
+        guide_section('Is Carmel the right fit?',
+            '<p>Start with the routine you want, not the address. If you picture coffee, galleries, and a walk through the Arts and Design District, spend real time there before you pick a home. If privacy and a bigger yard matter more than being close to the action, look beyond the district and compare the actual lots.</p>'
+            '<p>Then test the drive. Go from each neighborhood on your list to work and your regular errands, at the time you would normally leave and the time you would normally come home. A house near a favorite spot still has to work for the rest of your week.</p>',
+            prose=True,
+        ),
+        guide_section('The Arts and Design District and the Monon',
+            '<p>The City of Carmel describes the Arts and Design District as sitting in the heart of Old Town Carmel, with the Monon Greenway running through its center and urban apartments and condos nearby. That makes it a natural starting point if you want less yard work and more walking.</p>'
+            '<p>If you want to be able to walk there, check the actual route from each home, including crossings and the trip back. Being in Carmel and being a comfortable walk from the district are two different things.</p>'
+            '<div class="guide-item"><p class="source">Source:<span class="source-list"><a href="https://www.carmel.in.gov/our-city/resident/arts-design-district">City of Carmel Arts and Design District</a></span></p></div>',
+            prose=True,
+        ),
+        guide_section('A condo, an older home, or a new build?',
+            '<ul>'
+            '<li><p><strong>Condo or townhome near the district.</strong> Good if low upkeep matters most. Ask about HOA rules, fees, and reserves before you fall for the kitchen.</p></li>'
+            "<li><p><strong>An existing house.</strong> Weigh the floor plan and condition against what it would take to change them. An updated kitchen doesn't tell you anything about the roof, the systems, or past alterations.</p></li>"
+            '<li><p><strong>A new build.</strong> Ask which finishes, lot costs, and site work are included. Compare the full written total, not the advertised starting price.</p></li>'
+            '</ul>'
+            f"<p>I've touched {e(S['properties_touched'])} properties through my own portfolio and flipping, and I've spent years on renovation and new-build work. That means I can walk a Carmel house with you and separate the cosmetic wish list from the work that needs an inspection or a contractor's estimate.</p>",
+            prose=True,
+        ),
+        guide_section('Selling a home in Carmel?',
+            '<p>If you\'re thinking about selling, the first question isn\'t always "What\'s it worth?" It\'s "Should I sell, or should I keep it and rent it?" I\'ve been on both sides of that decision as an investor, and I\'ll walk through it with you honestly.</p>'
+            "<p>Here's how I'd start:</p>"
+            '<ol>'
+            '<li><p>Walk the house together and list what buyers will notice first.</p></li>'
+            "<li><p>Decide what's worth fixing before listing and what a buyer would rather handle.</p></li>"
+            '<li><p>Talk through timing, and whether selling or renting makes more sense for this house and this year.</p></li>'
+            '</ol>'
+            + SELLER_ACTIONS,
+            prose=True,
+        ),
+        guide_section('Before you commit',
+            '<p><strong>Confirm the school boundary.</strong> Look up the specific address with Carmel Clay Schools and confirm enrollment details before you decide.</p>'
+            '<p class="source">Source:<span class="source-list"><a href="https://www.ccs.k12.in.us/">Carmel Clay Schools</a></span></p>',
+        ),
+        guide_section('Carmel questions, answered',
+            '<h3>Do you work with both buyers and sellers in Carmel?</h3>'
+            "<p>Yes. I help buyers find and evaluate homes and help sellers decide how to prepare, price, and time a sale. I'm based in Carmel.</p>",
+            "<h3>What does an investor's background change for me as a buyer?</h3>"
+            "<p>I look at condition, layout, and the real cost of changes, not just the listing photos. If a house needs work, I'll help you figure out how much, and whether it's worth it.</p>",
+            '<h3>Can you help me decide whether to sell or rent my Carmel home?</h3>'
+            "<p>Yes. Send me the address and I'll review a sell-versus-rent comparison myself before it comes back to you. It's a starting point for a conversation, not an appraisal.</p>",
+            "<h3>I'm moving to Carmel from out of state. Where do I start?</h3>"
+            "<p>Start with a consult. Tell me how you want your week to look, and we'll narrow neighborhoods before we tour a single house.</p>",
+        ),
+    )
 
+    area_page(
+        'westfield',
+        'Westfield, Indiana Real Estate Agent: New Builds and Existing Homes | Nick Giulioni',
+        "Comparing a new build with an existing home in Westfield, Indiana? Nick Giulioni brings an investor's eye for finished cost, condition, and timing. Request a consult.",
+        'Area guide · Hamilton County, Indiana',
+        'Westfield, Indiana real estate: new build or existing home?',
+        "A lot of Westfield searches come down to one choice: buy new, or buy a home that's already built. I'm Nick, a Carmel-based Indiana real estate broker with T&H Realty Services, and I've spent years on both sides of that choice as an investor and through renovation and new-build work. I'll help you compare the finished cost, not just the sticker.",
+        'Comparing Westfield with nearby areas?',
+        guide_section("Start with how you'd use Westfield",
+            "<p>Put Westfield on your list if choosing a floor plan, or comparing a builder's proposal with an existing home, appeals to you. If Grand Park is part of your week, include it when you think about location. And if you need a home by a firm date, keep completed homes in the mix instead of counting on a proposed completion date.</p>"
+            "<p>Drive the routes that matter: work, errands, and any regular sports commitments, at the hours you'd normally go. If a house fits your budget but the drive doesn't fit your schedule, widen the search before you compromise on your routine.</p>",
+            prose=True,
+        ),
+        guide_section('Grand Park, downtown, and time outside',
+            "<p>Use Grand Park's official site to check the campus and what's happening there when you plan a visit. Then spend time downtown, including Grand Junction Plaza, and look at the city's parks and trails to plan a route you'd actually use away from the campus. Treat these as separate stops when you compare locations.</p>"
+            '<p class="source">Sources:<span class="source-list"><a href="https://grandpark.org/">Grand Park Sports Campus</a><a href="https://www.westfieldin.gov/">City of Westfield</a></span></p>',
+        ),
+        guide_section('Compare the finished cost, not the base price',
+            '<ul>'
+            '<li><p><strong>New build.</strong> Ask for a written breakdown of the lot, options, allowances, and any work due after closing.</p></li>'
+            "<li><p><strong>Existing home.</strong> Price the repairs it needs now and any changes you'd want to make.</p></li>"
+            "<li><p><strong>Side by side.</strong> Bring both totals to the same conversation, so a lower starting number doesn't hide a bigger project.</p></li>"
+            '</ul>'
+            f'<p>I\'ve touched {e(S["properties_touched"])} properties through my own portfolio and flipping. I know how fast "a few updates" can turn into a real budget, and I\'ll help you see that before you sign, not after.</p>',
+            prose=True,
+        ),
+        guide_section('Timing matters as much as repairs',
+            "<p>With a builder, ask how selections, walkthroughs, and changes to the delivery schedule are handled. With an existing Westfield home, decide which projects have to happen before you move in and which can wait. I'll help turn those questions into a practical list before we tour.</p>",
+        ),
+        guide_section('Selling a home in Westfield?',
+            "<p>Selling an existing home in a town with a lot of new construction means buyers will compare your house with a builder's model. That's where prep matters.</p>"
+            '<ol>'
+            '<li><p>Walk the house and decide which updates buyers will actually pay for.</p></li>'
+            '<li><p>Fix the items that could show up on an inspection and scare off offers.</p></li>'
+            "<li><p>If you've thought about keeping it as a rental, let's compare selling and renting before you list.</p></li>"
+            '</ol>'
+            + SELLER_ACTIONS,
+            prose=True,
+        ),
+        guide_section('Before you commit',
+            "<p><strong>Verify enrollment for the property.</strong> Check the address and current enrollment process with Westfield Washington Schools. Don't assume an assignment from a listing.</p>"
+            '<p class="source">Source:<span class="source-list"><a href="https://www.wws.k12.in.us/">Westfield Washington Schools</a></span></p>',
+        ),
+        guide_section('Westfield questions, answered',
+            '<h3>Should I buy a new build or an existing home in Westfield?</h3>'
+            "<p>It depends on your timeline, your budget for the finished home, and how much work you want to take on. We'll compare both with real totals.</p>",
+            '<h3>Can you represent me when I buy from a builder?</h3>'
+            "<p>Yes. It's worth having your own agent review the builder's paperwork and the full cost before you commit.</p>",
+            '<h3>Do you help Westfield sellers?</h3>'
+            "<p>Yes. I'll walk the home with you, help you decide what's worth fixing, and talk through pricing and timing.</p>",
+            '<h3>Can you tell me if I should sell or rent my Westfield house?</h3>'
+            "<p>Yes. Send the address, and I'll personally review a sell-versus-rent comparison before it comes back to you. It's not an appraisal.</p>",
+        ),
+    )
 
-    area_page('north-indianapolis','North Indianapolis','Living in North Indianapolis: Meridian-Kessler, Broad Ripple and Nora | Nick Giulioni', 'Compare Meridian-Kessler, Broad Ripple and Nora on the north side of Indianapolis: older homes, the Monon Trail and everyday routes, with a local broker.',
-     'Meridian-Kessler, Broad Ripple and Nora each have their own rhythm. Compare the streets, the older homes and the routes you would use before you narrow the list.',[
-     ('Three neighborhoods, three routines',[
-      ('Meridian-Kessler','Meridian-Kessler is known for tree-lined streets and older homes in a range of styles. If established architecture draws you, walk a few blocks instead of judging from listing photos, and note how each street connects to the shops and errands you would actually use.',''),
-      ('Broad Ripple','Broad Ripple Village sits along the Monon Trail and the Central Canal, with shops and restaurants close together. Visit at the times you would really be there, including an evening and a weekend morning.',''),
-  ('Nora','Nora, farther north around 86th Street, mixes established neighborhoods with nearby shopping. Drive the routes you would use most, at the hours you would use them, before you compare individual homes.','')]),
-     ('An older home deserves a closer look',[
-      ('Look behind the character','An older home may have been updated more than once. Ask what was changed, when, and whether the work was permitted, and keep the inspection focused on systems as well as finishes. I can help you sort cosmetic projects from work that needs a contractor’s estimate.',''),
-      ('Plan for the house you will live with','Compare the floor plan, storage, parking and outdoor space with how you live now. A charming front porch does not settle whether the layout works, so we can list what you would change and roughly how large each project is before you make an offer.','')]),
-     ('Before you commit',[
-      ('Walk the trail and drive the routes','The Monon Trail runs north and south through this part of the city. If trail access matters, walk from the home to the nearest entrance, then drive your commute at the hours you would normally travel. Keep both trips in the comparison.',''),
-      ('Confirm the school district for the address','Addresses on the north side can fall in different school districts, including Indianapolis Public Schools and the Metropolitan School District of Washington Township. Look up the specific address with the district before making a decision.','Sources:<span class="source-list"><a href="https://www.myips.org/">Indianapolis Public Schools</a><a href="https://www.msdwt.k12.in.us/">MSD of Washington Township</a></span><span class="source-date">Checked November 19, 2026</span>')])],
-     h1='Living in North Indianapolis',county='Marion County')
-    area_page('noblesville','Noblesville','Living in Noblesville, Indiana: downtown square and the White River | Nick Giulioni', 'Compare downtown Noblesville, the White River and newer and older homes, then weigh condition, routes and your routine with a local broker.',
-     'Start with the courthouse square and the White River, then compare established streets near downtown with newer neighborhoods farther out.',[
-     ('Start with your routine',[
-      ('Downtown or farther out?','Downtown Noblesville centers on the historic courthouse square, with shops and restaurants a short walk apart. If that walkable core is part of your week, focus on streets close to it. If you want more room or a newer house, compare neighborhoods farther out and drive the trip back in.',''),
-      ('Test the drives that matter','Noblesville sits north of Fishers and northeast of Carmel, so the drive to work and errands can shape the search. Try your routes at the hours you would normally travel, including any regular trips south, before you narrow the list.','')]),
-     ('The house itself',[
-      ('Older streets near downtown','Homes near the center of town are often older. Ask about the roof, wiring, plumbing and foundation, and plan an inspection that looks past the finishes. I can help you weigh which projects you would take on and which would change your offer.',''),
-      ('Newer neighborhoods and new builds','For a newer home or a new build, compare the lot, the included features and the work that remains. Get the full cost in writing so a lower starting price does not hide a larger total.','')]),
-     ('Before you commit',[
-      ('Time along the White River','The White River runs through Noblesville near downtown. If time outside near the river matters to you, visit the parks and paths you would use and check how a particular home connects to them.',''),
-      ('Confirm the school district','For a Noblesville address, check the district boundary and enrollment details directly with Noblesville Schools, and with the neighboring district if the address sits near a boundary.','Source: <a href="https://www.noblesvilleschools.org/">Noblesville Schools</a><span class="source-date">Checked November 19, 2026</span>')])])
-    area_page('zionsville','Zionsville','Living in Zionsville, Indiana: the Village and brick Main Street | Nick Giulioni', 'Compare the Village and its brick Main Street, nearby parks and trails, and home choices around Zionsville, then weigh condition and routes with a local broker.',
-     'Start in the Village along the brick Main Street, then compare the streets nearby with neighborhoods farther from town.',[
-     ('Start with your routine',[
-      ('The Village and Main Street','Zionsville’s Village centers on a brick Main Street lined with shops and restaurants. If walking into the Village matters to you, check the actual route from each home, including crossings and the trip back.','Source: <a href="https://www.zionsville-in.gov/">Town of Zionsville</a><span class="source-date">Checked November 19, 2026</span>'),
-      ('Make the drive part of the search','Zionsville sits west of Carmel, northwest of Indianapolis. Drive from a possible address to work and your regular errands at the times you usually go, and keep those trips in the comparison.','')]),
-     ('The house itself',[
-      ('Established homes','For an older home, ask about the roof, mechanical systems and any additions, and plan an inspection that looks behind the finishes. We can separate cosmetic updates from work that needs a contractor’s estimate.',''),
-      ('Lots, layouts and new construction','Lot sizes and layouts vary around Zionsville. Compare the spaces you would use every day and, for a new build, get the base plan, options and remaining work in writing before you compare totals.','')]),
-     ('Before you commit',[
-      ('Parks, trails and time outside','The town lists its parks and trails on its own site. Map the park or trail you would actually use and see how a particular home connects to it.','Source: <a href="https://www.zionsville-in.gov/">Town of Zionsville</a><span class="source-date">Checked November 19, 2026</span>'),
-      ('Confirm the school district','For a Zionsville address, verify the district boundary and enrollment details directly with Zionsville Community Schools before making a decision.','Source: <a href="https://www.zcs.k12.in.us/">Zionsville Community Schools</a><span class="source-date">Checked November 19, 2026</span>')])],
-     county='Boone County')
+    area_page(
+        'fishers',
+        'Fishers, Indiana Real Estate Agent: Fishers District and Downtown | Nick Giulioni',
+        'Buying or selling in Fishers, Indiana? Compare Fishers District, downtown Fishers, and the Nickel Plate Trail with Nick Giulioni, an agent and investor who has lived in Fishers.',
+        'Area guide · Hamilton County, Indiana',
+        'Fishers, Indiana real estate, from downtown to Fishers District',
+        "I lived in Fishers before I moved to Carmel, so I know it as a neighbor, not just a map. I'm Nick, an Indiana real estate broker with T&H Realty Services, and I bring an investor's eye to every house: layout, condition, and what it would really take to make it yours.",
+        'Comparing Fishers with nearby areas?',
+        guide_section('Which version of your day are you buying?',
+            "<p>If Fishers District is where you expect to spend an evening, visit it before you tour nearby homes. If downtown Fishers and the Nickel Plate Trail draw you in, start there instead. If walking from home matters, check the actual route before you count on it. A Fishers mailing address doesn't promise a walkable trip.</p>",
+        ),
+        guide_section('Try both the daily drive and the evening trip',
+            "<p>Route your workday from each Fishers neighborhood on your shortlist, then try the trip to your favorite evening spot. Notice where you'd park or cross on foot. Keep those trips in the comparison, even when two homes look alike on paper.</p>",
+        ),
+        guide_section('Downtown, the District, and the trail',
+            "<p>Visit downtown Fishers and Fishers District as two different destinations. The City of Fishers describes the Nickel Plate Trail as a 5-mile path that links neighborhoods, commercial areas, and the Nickel Plate District. Walk the part you'd actually use, and see how a particular home connects to it.</p>"
+            '<p class="source">Source:<span class="source-list"><a href="https://fishersin.gov/nickel-plate-trail/">City of Fishers, Nickel Plate Trail</a></span></p>',
+        ),
+        guide_section('The house itself',
+            "<p>Compare the spaces you'll use every day: the entry, the kitchen, a workspace, and the outdoor area. For an existing house, ask whether a change you have in mind is a simple finish update or a layout project. For a new home, compare the plan and lot you picked with the final written specification, not just the model you toured.</p>"
+            f"<p>Liking the neighborhood doesn't tell you what the house needs. I've touched {e(S['properties_touched'])} properties through my own portfolio and flipping, so we can list the work you can see, the questions for the inspector, and the projects you could put off. If the home is still being built, ask how the warranty and unfinished items are handled after handover.</p>",
+            prose=True,
+        ),
+        guide_section('Selling a home in Fishers?',
+            "<p>Before you list, let's figure out what your house needs and what it's worth doing.</p>"
+            '<ol>'
+            '<li><p>Walk through together and separate quick wins from bigger projects.</p></li>'
+            '<li><p>Decide what to fix, what to refresh, and what to leave alone.</p></li>'
+            '<li><p>If renting it out is on the table, compare sell versus rent with real numbers I review myself.</p></li>'
+            '</ol>'
+            + SELLER_ACTIONS,
+            prose=True,
+        ),
+        guide_section('Before you commit',
+            '<p><strong>Look up the school district for the address.</strong> Start with Hamilton Southeastern Schools and verify the boundary and enrollment details for the specific address.</p>'
+            '<p class="source">Source:<span class="source-list"><a href="https://www.hseschools.org/">Hamilton Southeastern Schools</a></span></p>',
+        ),
+        guide_section('Fishers questions, answered',
+            '<h3>Do you know Fishers well?</h3>'
+            '<p>Yes. I lived in Fishers after moving to Indiana, and I live just up the road in Carmel now.</p>',
+            '<h3>Can you help me compare Fishers with Carmel?</h3>'
+            "<p>Yes. Bring your shortlist to a consult, and we'll compare the routines, the drives, and the homes themselves.</p>",
+            '<h3>Do you work with Fishers sellers?</h3>'
+            "<p>Yes. I'll help you decide what to fix before listing and whether selling or renting makes more sense.</p>",
+            '<h3>Will you show me listings on your site?</h3>'
+            '<p>Not yet. For now, the best way to see homes that fit is a consult, where we build your search together.</p>',
+        ),
+    )
+
+    area_page(
+        'north-indianapolis',
+        'North Indianapolis Real Estate: Meridian-Kessler, Broad Ripple, Nora | Nick Giulioni',
+        'Buying or selling an older home in Meridian-Kessler, Broad Ripple, or Nora? Nick Giulioni is an agent and investor who has renovated Indianapolis homes. Request a consult.',
+        'Area guide · Marion County, Indiana',
+        'North Indianapolis real estate: Meridian-Kessler, Broad Ripple, and Nora',
+        "The north side of Indianapolis is where older homes have real character, and real to-do lists. I'm Nick, an Indiana real estate broker with T&H Realty Services. I've renovated homes in Indianapolis as an investor, so I know how to look past a fresh coat of paint and figure out what a house actually needs.",
+        'Comparing the north side with nearby areas?',
+        guide_section('Three neighborhoods, three routines',
+            '<h3>Meridian-Kessler</h3>'
+            "<p>Meridian-Kessler takes its name from its western and northern edges, Meridian Street and Kessler Boulevard. The Monon Trail runs along its east side, and 38th Street marks the south. It's known for tree-lined streets and older homes in a range of styles. If that architecture draws you in, walk a few blocks instead of judging from listing photos, and notice how each street connects to the shops and errands you'd actually use.</p>"
+            '<p class="source">Source:<span class="source-list"><a href="https://indyencyclopedia.org/meridian-kessler/">Encyclopedia of Indianapolis, Meridian-Kessler</a></span></p>',
+            '<h3>Broad Ripple</h3>'
+            "<p>Broad Ripple Village sits where the Monon Trail and the Central Canal Towpath meet, with shops and restaurants close together. The towpath follows the historic Central Canal toward downtown. Visit at the times you'd really be there, including a weekend evening and a quiet weekday morning.</p>"
+            '<p class="source">Sources:<span class="source-list"><a href="https://parks.indy.gov/facilities/central-canal-towpath-trail/">Indy Parks, Central Canal Towpath Trail</a><a href="https://www.visitindy.com/directory/monon-trail/">Visit Indy, Monon Trail</a></span></p>',
+            '<h3>Nora</h3>'
+            "<p>Nora is farther north, around Westfield Boulevard and 86th Street, where the area grew up around an old post office and store. Today it mixes established neighborhoods with nearby shopping. Drive the routes you'd use most, at the hours you'd use them, before you compare individual homes.</p>"
+            '<p class="source">Source:<span class="source-list"><a href="https://indyencyclopedia.org/nora/">Encyclopedia of Indianapolis, Nora</a></span></p>',
+        ),
+        guide_section('An older home deserves a closer look',
+            '<p>An older home may have been updated more than once. Ask what was changed, when, and whether the work was permitted. Keep the inspection focused on systems, not just finishes: roof, electrical, plumbing, foundation, and heating and cooling.</p>'
+            f"<p>A charming front porch doesn't tell you whether the layout works for how you live now. Compare the floor plan, storage, parking, and outdoor space with your daily life. I've touched {e(S['properties_touched'])} properties through my own portfolio and flipping, so we can list what you'd change and how big each project is before you write an offer.</p>",
+            prose=True,
+        ),
+        guide_section('Selling an older home on the north side?',
+            '<p>Older homes can sell beautifully, but buyers notice deferred maintenance fast. You have three common paths: fix it up and list, sell it as it sits, or keep it and rent it.</p>'
+            '<ol>'
+            '<li><p>Walk the house and identify what buyers will flag.</p></li>'
+            "<li><p>Price the repairs that matter against what they'd add to your sale.</p></li>"
+            '<li><p>Compare selling now, selling after updates, and renting, with numbers I review myself.</p></li>'
+            '</ol>'
+            + SELLER_ACTIONS,
+            prose=True,
+        ),
+        guide_section('Before you commit',
+            '<p><strong>Walk the trail and drive the routes.</strong> If trail access matters, walk from the home to the nearest entrance, then drive your commute at your normal hours.</p>'
+            '<p><strong>Confirm the school district for the address.</strong> North side addresses can fall in different districts, including Indianapolis Public Schools and the Metropolitan School District of Washington Township. Look up the specific address.</p>'
+            '<div class="guide-item"><p class="source">Sources:<span class="source-list"><a href="https://www.myips.org/">Indianapolis Public Schools</a><a href="https://www.msdwt.k12.in.us/">MSD of Washington Township</a></span></p></div>',
+            prose=True,
+        ),
+        guide_section('North Indianapolis questions, answered',
+            '<h3>Do you work in Meridian-Kessler, Broad Ripple, and Nora?</h3>'
+            '<p>Yes. I help buyers and sellers across the north side of Indianapolis, along with Carmel, Westfield, Fishers, Noblesville, and Zionsville.</p>',
+            "<h3>I've renovated homes before. Why does that matter to me as a buyer?</h3>"
+            "<p>Because I can help you tell cosmetic projects from expensive ones, and plan for the house you'll actually live with.</p>",
+            '<h3>Can I sell my older home as is?</h3>'
+            "<p>Sometimes that's the right call. We'll compare selling as is, making updates first, and renting, so you can decide with the full picture.</p>",
+            '<h3>Which neighborhood is right for me?</h3>'
+            "<p>That depends on your routine. Tell me how you want your week to look, and we'll narrow it down together.</p>",
+        ),
+    )
+
+    area_page(
+        'noblesville',
+        'Noblesville, Indiana Real Estate Agent: Downtown Square and Newer Homes | Nick Giulioni',
+        'Buying or selling in Noblesville, Indiana? Compare the courthouse square, older streets near downtown, and newer neighborhoods with Nick Giulioni, an agent and investor.',
+        'Area guide · Hamilton County, Indiana',
+        'Noblesville, Indiana real estate, from the courthouse square outward',
+        "Noblesville gives you a real choice: older streets close to the historic square, or newer neighborhoods farther out. I'm Nick, a Carmel-based Indiana real estate broker with T&H Realty Services. As an investor, I've bought and renovated homes of every age, and I'll help you weigh what each option really costs to own and live in.",
+        'Comparing Noblesville with nearby areas?',
+        guide_section('Downtown or farther out?',
+            '<p>Downtown Noblesville centers on the historic Hamilton County Courthouse Square, with shops and restaurants close together. If that walkable core is part of your week, focus on streets near it. If you want more room or a newer house, compare neighborhoods farther out and drive the trip back into town.</p>'
+            '<p class="source">Source:<span class="source-list"><a href="https://www.hamiltoncounty.in.gov/1500/">Hamilton County, downtown Noblesville</a></span></p>',
+        ),
+        guide_section('Test the drives that matter',
+            "<p>Noblesville sits north of Fishers, so the drive to work and errands can shape your search. Try your routes at the hours you'd normally travel, including any regular trips south, before you narrow the list.</p>",
+        ),
+        guide_section('Time along the White River',
+            "<p>The White River runs through Noblesville near downtown. If time outside near the river matters to you, visit the parks and paths you'd use and check how a particular home connects to them.</p>",
+        ),
+        guide_section('Older streets near downtown',
+            f"<p>Homes near the center of town are often older. Ask about the roof, wiring, plumbing, and foundation, and plan an inspection that looks past the finishes. I've touched {e(S['properties_touched'])} properties through my own portfolio and flipping, and I'll help you weigh which projects you'd take on and which should change your offer.</p>",
+        ),
+        guide_section('Newer neighborhoods and new builds',
+            "<p>For a newer home or a new build, compare the lot, what's included, and the work that remains. Get the full cost in writing, so a lower starting price doesn't hide a bigger total.</p>",
+        ),
+        guide_section('Selling a home in Noblesville?',
+            '<p>Whether your house is a century old near the square or a few years old in a newer neighborhood, the prep plan is different.</p>'
+            '<ol>'
+            '<li><p>Walk the house and list what buyers will notice first.</p></li>'
+            '<li><p>For an older home, focus on systems and visible upkeep. For a newer home, focus on presentation and small fixes.</p></li>'
+            "<li><p>If you're weighing whether to keep it as a rental, let's compare sell versus rent before you decide.</p></li>"
+            '</ol>'
+            + SELLER_ACTIONS,
+            prose=True,
+        ),
+        guide_section('Before you commit',
+            '<p><strong>Confirm the school district.</strong> Check the boundary and enrollment details for the address with Noblesville Schools, and with the neighboring district if the address is near a boundary.</p>'
+            '<p class="source">Source:<span class="source-list"><a href="https://www.noblesvilleschools.org/">Noblesville Schools</a></span></p>',
+        ),
+        guide_section('Noblesville questions, answered',
+            '<h3>Do you help buyers and sellers in Noblesville?</h3>'
+            '<p>Yes. Noblesville is one of the areas I serve, along with Carmel, Westfield, Fishers, North Indianapolis, and Zionsville.</p>',
+            '<h3>Should I buy an older home near downtown or a newer one farther out?</h3>'
+            "<p>It depends on how you want to live and how much work you want to take on. We'll compare condition, layout, and the drive.</p>",
+            '<h3>Can you help me decide whether to sell or rent my Noblesville home?</h3>'
+            "<p>Yes. Send the address, and I'll personally review a sell-versus-rent comparison before it comes back to you. It's not an appraisal.</p>",
+        ),
+    )
+
+    area_page(
+        'zionsville',
+        'Zionsville, Indiana Real Estate Agent: The Village and Beyond | Nick Giulioni',
+        'Buying or selling in Zionsville, Indiana? Explore the Village and brick Main Street, nearby trails, and homes of every age with Nick Giulioni, an agent and investor.',
+        'Area guide · Boone County, Indiana',
+        'Zionsville, Indiana real estate, starting in the Village',
+        "Zionsville's Village, with its brick Main Street, is where most people start. The homes around it range from older houses near town to newer builds farther out. I'm Nick, a Carmel-based Indiana real estate broker with T&H Realty Services, and my investor background means I look closely at condition, layout, and what a home will need over time.",
+        'Comparing Zionsville with nearby areas?',
+        guide_section('The Village and Main Street',
+            '<p>The Town of Zionsville highlights walking downtown, Lincoln Park, and events on Brick Main Street. If walking into the Village matters to you, check the actual route from each home, including crossings and the trip back.</p>'
+            '<p class="source">Source:<span class="source-list"><a href="https://www.zionsville-in.gov/">Town of Zionsville</a></span></p>',
+        ),
+        guide_section('Make the drive part of the search',
+            '<p>Zionsville sits west of Carmel, northwest of Indianapolis. Drive from a possible address to work and your regular errands at the times you usually go, and keep those trips in the comparison.</p>',
+        ),
+        guide_section('Parks, trails, and time outside',
+            "<p>The town lists its parks and trails on its own site. Pick the park or trail you'd actually use, like Lincoln Park, and see how a particular home connects to it.</p>"
+            '<p class="source">Source:<span class="source-list"><a href="https://www.zionsville-in.gov/">Town of Zionsville</a></span></p>',
+        ),
+        guide_section('Established homes',
+            f"<p>For an older home, ask about the roof, mechanical systems, and any additions, and plan an inspection that looks behind the finishes. I've touched {e(S['properties_touched'])} properties through my own portfolio and flipping, and I'll help you separate cosmetic updates from work that needs a contractor's estimate.</p>",
+        ),
+        guide_section('Lots, layouts, and new construction',
+            "<p>Lot sizes and layouts vary around Zionsville. Compare the spaces you'd use every day. For a new build, get the base plan, options, and remaining work in writing before you compare totals.</p>",
+        ),
+        guide_section('Selling a home in Zionsville?',
+            "<p>Before you list, let's look at your home the way a careful buyer will.</p>"
+            '<ol>'
+            '<li><p>Walk through together and note what stands out, good and bad.</p></li>'
+            "<li><p>Decide which fixes are worth doing and which aren't worth the time.</p></li>"
+            '<li><p>If keeping it as a rental is an option, compare sell versus rent with numbers I review myself.</p></li>'
+            '</ol>'
+            + SELLER_ACTIONS,
+            prose=True,
+        ),
+        guide_section('Before you commit',
+            '<p><strong>Confirm the school district.</strong> Verify the boundary and enrollment details for the address with Zionsville Community Schools before you decide.</p>'
+            '<p class="source">Source:<span class="source-list"><a href="https://www.zcs.k12.in.us/">Zionsville Community Schools</a></span></p>',
+        ),
+        guide_section('Zionsville questions, answered',
+            '<h3>Do you work with buyers and sellers in Zionsville?</h3>'
+            '<p>Yes. Zionsville is one of the areas I serve, along with Carmel, Westfield, Fishers, North Indianapolis, and Noblesville.</p>',
+            '<h3>Can you help me compare an older home with a new build?</h3>'
+            "<p>Yes. We'll look at condition, layout, lot, and the full cost of each, including work after closing.</p>",
+            '<h3>Do you help Zionsville sellers?</h3>'
+            "<p>Yes. I'll help you decide what to fix before listing, how to think about pricing, and whether selling or renting fits your plans.</p>",
+        ),
+    )
+
     page('/about/', 'About Nick Giulioni | Indiana real estate broker, T&H Realty Services', 'Meet Nick Giulioni, a Carmel-based Indiana broker with investing and renovation experience serving buyers and sellers.', 'An agent with an investor’s eye',section('Who I help','I help buyers and sellers in Carmel, Westfield, Fishers, North Indianapolis, Noblesville, and Zionsville think through their next move, including homes that need work and owners deciding whether to sell or keep a property.','lede-block')+about_photos()+section('From tech sales to Indiana homes','My background is in tech sales leadership. I have been investing in Central Indiana since 2017, with '+STAT+'. Years running renovation and new-build work taught me to ask what sits behind a finish and what a project might require. I live in Carmel and am newly licensed as an Indiana real estate broker.')+section('The podcast',POD+' <a href="https://indyreiwiththrealty.podbean.com/">Listen to the show</a>.')+section('My brokerage','I am affiliated with T&amp;H Realty Services.')+section('Careful numbers','I build and use Central Indiana market data through <a href="https://ballpark.build">Ballpark</a> to support careful numbers and better questions about a property. Estimates are a starting point for a conversation, not an appraisal.')+gallery()+cta(),card='about',kicker='About · Carmel, Indiana',art=picture('(max-width: 900px) 88px, 300px','portrait header-portrait'),variant='portrait')
     CONTACT_CARD=('<aside class="contact-aside" aria-label="Contact Nick directly"><div class="contact-id">'+picture('(max-width: 900px) 56px, 88px','portrait contact-portrait')+'<div><p class="contact-aside__name">Nick Giulioni</p><p class="contact-aside__role">Indiana real estate broker, <span class="nowrap">T&amp;H Realty Services</span></p></div></div><div class="contact-line"><a class="contact-call" href="'+S['phone_tel']+'">Call '+S['phone_display']+'</a><a class="contact-email" href="mailto:'+S['email']+'"><span class="contact-email__label">Email</span><span class="contact-email__addr">'+S['email']+'</span></a></div><p class="contact-aside__note">I respond personally, <span class="nowrap">usually the same day.</span></p></aside>')
     page('/contact/', 'Request a consult | Nick Giulioni', 'Request a buyer, seller or sell-versus-rent consult with Nick Giulioni in Central Indiana.', 'Request a consult', '<section class="contact-layout"><div class="contact-form-card">'+form('contact')+'</div></section>', kicker='Buyer, seller or sell-versus-rent', deck='Tell me what you are considering. We can work out the next step together.', art=CONTACT_CARD, variant='contact')
