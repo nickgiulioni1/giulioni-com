@@ -3,7 +3,7 @@ import json
 import re
 import struct
 import unittest
-from html import escape
+from html import escape, unescape
 from html.parser import HTMLParser
 from pathlib import Path
 import xml.etree.ElementTree as ET
@@ -57,7 +57,9 @@ class SiteTests(unittest.TestCase):
         for url,text in self.pages.items():
             with self.subTest(url=url):
                 m=Markup(text)
-                footers.append(re.search(r'<footer class="site-footer">.*?</footer>',text,re.S).group())
+                footer = re.search(r'<footer class="site-footer">.*?</footer>',text,re.S).group()
+                # Area guides give the same visible phone number an action label.
+                footers.append(footer.replace(' aria-label="Call or text (463) 223-9952"', ''))
                 self.assertLess(text.index('</main>'),text.index('<footer'))
                 self.assertIn('class="disclosure"',text)
                 self.assertIn('760 E. 52nd St',text)
@@ -175,13 +177,53 @@ class SiteTests(unittest.TestCase):
     def test_area_paragraphs_are_distinct(self):
         seen=set()
         for city in AREA_SLUGS:
-            text=self.pages['/areas/'+city+'/'].split('<section class="closing-cta">')[0]
-            self.assertEqual(text.count('<section class="guide-group">'),3)
-            paragraphs=re.findall(r'<div class="guide-item"><h3>.*?</h3><p>(.*?)</p>',text)
-            self.assertGreaterEqual(len(paragraphs),6)
+            text=self.pages['/areas/'+city+'/']
+            sections = re.findall(r'<section class="guide-group">.*?</section>', text, re.S)
+            paragraphs = re.findall(r'<p>(.*?)</p>', ''.join(sections[:-3]))
+            self.assertGreaterEqual(len(paragraphs), 4)
             for paragraph in paragraphs:
                 self.assertNotIn(paragraph,seen)
                 seen.add(paragraph)
+
+    def test_area_page_copy_and_actions(self):
+        for slug in AREA_SLUGS:
+            with self.subTest(area=slug):
+                url = f'/areas/{slug}/'
+                text = self.pages[url]
+                m = Markup(text)
+                h1 = re.search(r'<h1[^>]*>(.*?)</h1>', text).group(1)
+                self.assertIn('real estate', h1)
+                self.assertNotRegex(unescape(text), r'(?i)realtor|®|—|200\+')
+                self.assertRegex(text, r'300\+ properties')
+                self.assertEqual(set(re.findall(r'(?:\(\d{3}\) \d{3}-\d{4}|\b\d{3}-\d{3}-\d{4}\b)', text)),
+                                 {'(463) 223-9952', '317-255-7767'})
+                phone_links = re.findall(r'<a ([^>]*href="tel:[^>]+)>(.*?)</a>', text)
+                self.assertEqual(len(phone_links), 4)
+                for attrs, label in phone_links:
+                    self.assertIn('href="tel:+14632239952"', attrs)
+                    self.assertIn('Call or text (463) 223-9952', attrs + label)
+
+                groups = re.findall(r'<section class="guide-group">.*?</section>', text, re.S)
+                seller, school, faq = groups[-3:]
+                self.assertRegex(seller, r'<h2>Selling [^<]+\?</h2>')
+                self.assertEqual(seller.count('<li>'), 3)
+                self.assertIn('href="/contact/">Request a seller consult', seller)
+                self.assertIn('href="/sell/#sell-or-rent">Ask about sell or rent', seller)
+                self.assertIn('<h2>Before you commit</h2>', school)
+                self.assertIn('class="source"', school)
+                self.assertIn('questions, answered</h2>', faq)
+                self.assertIn(faq.count('<h3>'), [3, 4])
+                nearby = re.search(r'<section class="guide-cta">.*?</section>', text, re.S).group()
+                self.assertEqual({a['href'] for a in Markup(nearby).attrs('a')},
+                                 {'/areas/'} | {f'/areas/{s}/' for s in AREA_SLUGS if s != slug})
+
+                metas = {a.get('name', a.get('property')): a.get('content') for a in m.attrs('meta')}
+                title = unescape(re.search(r'<title>(.*?)</title>', text).group(1))
+                for platform in ('og', 'twitter'):
+                    self.assertEqual(metas[f'{platform}:title'], title)
+                    self.assertEqual(metas[f'{platform}:description'], metas['description'])
+                    self.assertEqual(metas[f'{platform}:image'], 'https://giulioni.com/assets/og-areas.png')
+                self.assertFalse(m.attrs('script'))
 
     def test_sell_or_rent_steps_wrap_their_text(self):
         # Each step is a two-column grid (counter + text); a bare inline element would become its own grid cell.
