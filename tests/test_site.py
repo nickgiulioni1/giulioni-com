@@ -194,7 +194,7 @@ class SiteTests(unittest.TestCase):
                 h1 = re.search(r'<h1[^>]*>(.*?)</h1>', text).group(1)
                 self.assertIn('real estate', h1)
                 self.assertNotRegex(unescape(text), r'(?i)realtor|®|—|200\+')
-                self.assertRegex(text, r'300\+ properties')
+                self.assertIn(self.site['properties_touched'] + ' properties', text)
                 self.assertEqual(set(re.findall(r'(?:\(\d{3}\) \d{3}-\d{4}|\b\d{3}-\d{3}-\d{4}\b)', text)),
                                  {'(463) 223-9952', '317-255-7767'})
                 phone_links = re.findall(r'<a ([^>]*href="tel:[^>]+)>(.*?)</a>', text)

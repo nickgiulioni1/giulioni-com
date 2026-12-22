@@ -285,8 +285,10 @@ def area_photo(slug):
     if not item.get('credit'): raise ValueError('area_photos.'+slug+' needs a credit')
     return '<section class="town-photo">'+photo(AREA_DIR,item,'(max-width: 1240px) calc(100vw - 2.5rem), 1200px','town-photo__figure')+'</section>'
 
-def guide_section(title, *items):
-    body = '\n'.join(f'<div class="guide-item">{item}</div>' for item in items)
+def guide_section(title, *items, prose=False):
+    # Keep the normal paragraph and list margins for longer passages.
+    item_class = '' if prose else ' class="guide-item"'
+    body = '\n'.join(f'<div{item_class}>{item}</div>' for item in items)
     return f'<section class="guide-group"><h2>{e(title)}</h2><div class="guide-items">\n{body}\n</div></section>'
 
 
@@ -384,7 +386,7 @@ def build():
     area_page(
         'carmel',
         'Carmel, Indiana Real Estate Agent and Area Guide | Nick Giulioni',
-        'Buying or selling in Carmel, Indiana? Work with Nick Giulioni, a Carmel resident and investor with 300+ properties touched. Compare the Arts and Design District, older homes, and new builds.',
+        f'Buying or selling in Carmel, Indiana? Work with Nick Giulioni, a Carmel resident and investor with {S["properties_touched"]} properties touched. Compare the Arts and Design District, older homes, and new builds.',
         'Area guide · Hamilton County, Indiana',
         'Carmel, Indiana real estate, from someone who lives here',
         "I'm Nick, a Carmel resident and an Indiana real estate broker with T&H Realty Services. Before I ever represented a buyer or seller, I spent years buying, renovating, and renting homes around Central Indiana. So when we look at a Carmel house together, I look past the finishes and ask what the house actually needs.",
@@ -392,11 +394,13 @@ def build():
         guide_section('Is Carmel the right fit?',
             '<p>Start with the routine you want, not the address. If you picture coffee, galleries, and a walk through the Arts and Design District, spend real time there before you pick a home. If privacy and a bigger yard matter more than being close to the action, look beyond the district and compare the actual lots.</p>'
             '<p>Then test the drive. Go from each neighborhood on your list to work and your regular errands, at the time you would normally leave and the time you would normally come home. A house near a favorite spot still has to work for the rest of your week.</p>',
+            prose=True,
         ),
         guide_section('The Arts and Design District and the Monon',
             '<p>The City of Carmel describes the Arts and Design District as sitting in the heart of Old Town Carmel, with the Monon Greenway running through its center and urban apartments and condos nearby. That makes it a natural starting point if you want less yard work and more walking.</p>'
             '<p>If you want to be able to walk there, check the actual route from each home, including crossings and the trip back. Being in Carmel and being a comfortable walk from the district are two different things.</p>'
-            '<p class="source">Source:<span class="source-list"><a href="https://www.carmel.in.gov/our-city/resident/arts-design-district">City of Carmel Arts and Design District</a></span></p>',
+            '<div class="guide-item"><p class="source">Source:<span class="source-list"><a href="https://www.carmel.in.gov/our-city/resident/arts-design-district">City of Carmel Arts and Design District</a></span></p></div>',
+            prose=True,
         ),
         guide_section('A condo, an older home, or a new build?',
             '<ul>'
@@ -404,7 +408,8 @@ def build():
             "<li><p><strong>An existing house.</strong> Weigh the floor plan and condition against what it would take to change them. An updated kitchen doesn't tell you anything about the roof, the systems, or past alterations.</p></li>"
             '<li><p><strong>A new build.</strong> Ask which finishes, lot costs, and site work are included. Compare the full written total, not the advertised starting price.</p></li>'
             '</ul>'
-            "<p>I've touched 300+ properties through my own portfolio and flipping, and I've spent years on renovation and new-build work. That means I can walk a Carmel house with you and separate the cosmetic wish list from the work that needs an inspection or a contractor's estimate.</p>",
+            f"<p>I've touched {e(S['properties_touched'])} properties through my own portfolio and flipping, and I've spent years on renovation and new-build work. That means I can walk a Carmel house with you and separate the cosmetic wish list from the work that needs an inspection or a contractor's estimate.</p>",
+            prose=True,
         ),
         guide_section('Selling a home in Carmel?',
             '<p>If you\'re thinking about selling, the first question isn\'t always "What\'s it worth?" It\'s "Should I sell, or should I keep it and rent it?" I\'ve been on both sides of that decision as an investor, and I\'ll walk through it with you honestly.</p>'
@@ -415,6 +420,7 @@ def build():
             '<li><p>Talk through timing, and whether selling or renting makes more sense for this house and this year.</p></li>'
             '</ol>'
             + SELLER_ACTIONS,
+            prose=True,
         ),
         guide_section('Before you commit',
             '<p><strong>Confirm the school boundary.</strong> Look up the specific address with Carmel Clay Schools and confirm enrollment details before you decide.</p>'
@@ -443,6 +449,7 @@ def build():
         guide_section("Start with how you'd use Westfield",
             "<p>Put Westfield on your list if choosing a floor plan, or comparing a builder's proposal with an existing home, appeals to you. If Grand Park is part of your week, include it when you think about location. And if you need a home by a firm date, keep completed homes in the mix instead of counting on a proposed completion date.</p>"
             "<p>Drive the routes that matter: work, errands, and any regular sports commitments, at the hours you'd normally go. If a house fits your budget but the drive doesn't fit your schedule, widen the search before you compromise on your routine.</p>",
+            prose=True,
         ),
         guide_section('Grand Park, downtown, and time outside',
             "<p>Use Grand Park's official site to check the campus and what's happening there when you plan a visit. Then spend time downtown, including Grand Junction Plaza, and look at the city's parks and trails to plan a route you'd actually use away from the campus. Treat these as separate stops when you compare locations.</p>"
@@ -454,7 +461,8 @@ def build():
             "<li><p><strong>Existing home.</strong> Price the repairs it needs now and any changes you'd want to make.</p></li>"
             "<li><p><strong>Side by side.</strong> Bring both totals to the same conversation, so a lower starting number doesn't hide a bigger project.</p></li>"
             '</ul>'
-            '<p>I\'ve touched 300+ properties through my own portfolio and flipping. I know how fast "a few updates" can turn into a real budget, and I\'ll help you see that before you sign, not after.</p>',
+            f'<p>I\'ve touched {e(S["properties_touched"])} properties through my own portfolio and flipping. I know how fast "a few updates" can turn into a real budget, and I\'ll help you see that before you sign, not after.</p>',
+            prose=True,
         ),
         guide_section('Timing matters as much as repairs',
             "<p>With a builder, ask how selections, walkthroughs, and changes to the delivery schedule are handled. With an existing Westfield home, decide which projects have to happen before you move in and which can wait. I'll help turn those questions into a practical list before we tour.</p>",
@@ -467,6 +475,7 @@ def build():
             "<li><p>If you've thought about keeping it as a rental, let's compare selling and renting before you list.</p></li>"
             '</ol>'
             + SELLER_ACTIONS,
+            prose=True,
         ),
         guide_section('Before you commit',
             "<p><strong>Verify enrollment for the property.</strong> Check the address and current enrollment process with Westfield Washington Schools. Don't assume an assignment from a listing.</p>"
@@ -504,7 +513,8 @@ def build():
         ),
         guide_section('The house itself',
             "<p>Compare the spaces you'll use every day: the entry, the kitchen, a workspace, and the outdoor area. For an existing house, ask whether a change you have in mind is a simple finish update or a layout project. For a new home, compare the plan and lot you picked with the final written specification, not just the model you toured.</p>"
-            "<p>Liking the neighborhood doesn't tell you what the house needs. I've touched 300+ properties through my own portfolio and flipping, so we can list the work you can see, the questions for the inspector, and the projects you could put off. If the home is still being built, ask how the warranty and unfinished items are handled after handover.</p>",
+            f"<p>Liking the neighborhood doesn't tell you what the house needs. I've touched {e(S['properties_touched'])} properties through my own portfolio and flipping, so we can list the work you can see, the questions for the inspector, and the projects you could put off. If the home is still being built, ask how the warranty and unfinished items are handled after handover.</p>",
+            prose=True,
         ),
         guide_section('Selling a home in Fishers?',
             "<p>Before you list, let's figure out what your house needs and what it's worth doing.</p>"
@@ -514,6 +524,7 @@ def build():
             '<li><p>If renting it out is on the table, compare sell versus rent with real numbers I review myself.</p></li>'
             '</ol>'
             + SELLER_ACTIONS,
+            prose=True,
         ),
         guide_section('Before you commit',
             '<p><strong>Look up the school district for the address.</strong> Start with Hamilton Southeastern Schools and verify the boundary and enrollment details for the specific address.</p>'
@@ -552,7 +563,8 @@ def build():
         ),
         guide_section('An older home deserves a closer look',
             '<p>An older home may have been updated more than once. Ask what was changed, when, and whether the work was permitted. Keep the inspection focused on systems, not just finishes: roof, electrical, plumbing, foundation, and heating and cooling.</p>'
-            "<p>A charming front porch doesn't tell you whether the layout works for how you live now. Compare the floor plan, storage, parking, and outdoor space with your daily life. I've touched 300+ properties through my own portfolio and flipping, so we can list what you'd change and how big each project is before you write an offer.</p>",
+            f"<p>A charming front porch doesn't tell you whether the layout works for how you live now. Compare the floor plan, storage, parking, and outdoor space with your daily life. I've touched {e(S['properties_touched'])} properties through my own portfolio and flipping, so we can list what you'd change and how big each project is before you write an offer.</p>",
+            prose=True,
         ),
         guide_section('Selling an older home on the north side?',
             '<p>Older homes can sell beautifully, but buyers notice deferred maintenance fast. You have three common paths: fix it up and list, sell it as it sits, or keep it and rent it.</p>'
@@ -562,11 +574,13 @@ def build():
             '<li><p>Compare selling now, selling after updates, and renting, with numbers I review myself.</p></li>'
             '</ol>'
             + SELLER_ACTIONS,
+            prose=True,
         ),
         guide_section('Before you commit',
             '<p><strong>Walk the trail and drive the routes.</strong> If trail access matters, walk from the home to the nearest entrance, then drive your commute at your normal hours.</p>'
             '<p><strong>Confirm the school district for the address.</strong> North side addresses can fall in different districts, including Indianapolis Public Schools and the Metropolitan School District of Washington Township. Look up the specific address.</p>'
-            '<p class="source">Sources:<span class="source-list"><a href="https://www.myips.org/">Indianapolis Public Schools</a><a href="https://www.msdwt.k12.in.us/">MSD of Washington Township</a></span></p>',
+            '<div class="guide-item"><p class="source">Sources:<span class="source-list"><a href="https://www.myips.org/">Indianapolis Public Schools</a><a href="https://www.msdwt.k12.in.us/">MSD of Washington Township</a></span></p></div>',
+            prose=True,
         ),
         guide_section('North Indianapolis questions, answered',
             '<h3>Do you work in Meridian-Kessler, Broad Ripple, and Nora?</h3>'
@@ -599,7 +613,7 @@ def build():
             "<p>The White River runs through Noblesville near downtown. If time outside near the river matters to you, visit the parks and paths you'd use and check how a particular home connects to them.</p>",
         ),
         guide_section('Older streets near downtown',
-            "<p>Homes near the center of town are often older. Ask about the roof, wiring, plumbing, and foundation, and plan an inspection that looks past the finishes. I've touched 300+ properties through my own portfolio and flipping, and I'll help you weigh which projects you'd take on and which should change your offer.</p>",
+            f"<p>Homes near the center of town are often older. Ask about the roof, wiring, plumbing, and foundation, and plan an inspection that looks past the finishes. I've touched {e(S['properties_touched'])} properties through my own portfolio and flipping, and I'll help you weigh which projects you'd take on and which should change your offer.</p>",
         ),
         guide_section('Newer neighborhoods and new builds',
             "<p>For a newer home or a new build, compare the lot, what's included, and the work that remains. Get the full cost in writing, so a lower starting price doesn't hide a bigger total.</p>",
@@ -612,6 +626,7 @@ def build():
             "<li><p>If you're weighing whether to keep it as a rental, let's compare sell versus rent before you decide.</p></li>"
             '</ol>'
             + SELLER_ACTIONS,
+            prose=True,
         ),
         guide_section('Before you commit',
             '<p><strong>Confirm the school district.</strong> Check the boundary and enrollment details for the address with Noblesville Schools, and with the neighboring district if the address is near a boundary.</p>'
@@ -647,7 +662,7 @@ def build():
             '<p class="source">Source:<span class="source-list"><a href="https://www.zionsville-in.gov/">Town of Zionsville</a></span></p>',
         ),
         guide_section('Established homes',
-            "<p>For an older home, ask about the roof, mechanical systems, and any additions, and plan an inspection that looks behind the finishes. I've touched 300+ properties through my own portfolio and flipping, and I'll help you separate cosmetic updates from work that needs a contractor's estimate.</p>",
+            f"<p>For an older home, ask about the roof, mechanical systems, and any additions, and plan an inspection that looks behind the finishes. I've touched {e(S['properties_touched'])} properties through my own portfolio and flipping, and I'll help you separate cosmetic updates from work that needs a contractor's estimate.</p>",
         ),
         guide_section('Lots, layouts, and new construction',
             "<p>Lot sizes and layouts vary around Zionsville. Compare the spaces you'd use every day. For a new build, get the base plan, options, and remaining work in writing before you compare totals.</p>",
@@ -660,6 +675,7 @@ def build():
             '<li><p>If keeping it as a rental is an option, compare sell versus rent with numbers I review myself.</p></li>'
             '</ol>'
             + SELLER_ACTIONS,
+            prose=True,
         ),
         guide_section('Before you commit',
             '<p><strong>Confirm the school district.</strong> Verify the boundary and enrollment details for the address with Zionsville Community Schools before you decide.</p>'
