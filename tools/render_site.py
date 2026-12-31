@@ -17,7 +17,7 @@ def booking_link(key, classes='btn btn-secondary'):
     booking = S['booking'][key]
     return f'<a class="{classes}" href="{e(booking["url"])}" target="_blank" rel="noopener">{e(booking["label"])}</a>'
 
-def header(path):
+def header(path, phone_label=''):
     def link(href,label):
         a='<a href="'+href+'"'+(' aria-current="page"' if path.startswith(href) else '')+'>'+label+'</a>'
         if href!='/areas/': return a
@@ -27,15 +27,16 @@ def header(path):
     return ('<a class="skip-link" href="#main">Skip to content</a><header class="site-header"><div class="site-header-inner">'
         '<p class="site-name"><a href="/"><span class="site-name__name">Nick Giulioni</span><span class="site-name__place">Carmel · Westfield · Fishers · <span class="nowrap">North Indianapolis</span></span></a></p>'
         '<nav class="site-nav" aria-label="Primary">'+links+'</nav>'
-        '<div class="site-actions">'+booking_link('intro', 'contact-link header-booking')+
+        '<div class="site-actions"><a class="header-phone" href="'+S['phone_tel']+'"'+phone_label+'>'+S['phone_display']+'</a>'
+        +booking_link('intro', 'contact-link header-booking')+
         '<a class="contact-link" href="/contact/"'+(' aria-current="page"' if path=='/contact/' else '')+'>Request a consult</a></div></div></header>')
 
-def footer():
+def footer(phone_label=''):
     return ('<footer class="site-footer"><div class="footer-top">'
         '<div class="footer-brand"><p class="footer-name">Nick Giulioni</p><p class="footer-tag">Buyer and seller representation in Carmel, Westfield, Fishers, North Indianapolis, Noblesville, and Zionsville, Indiana.</p></div>'
         '<nav class="footer-nav" aria-label="Footer"><p class="footer-heading">Explore</p><a href="/sell/">Sell</a><a href="/buy/">Buy</a><a href="/areas/">Areas</a><a href="/about/">About</a><a href="/podcast/">Podcast</a><a href="/contact/">Contact</a></nav>'
         '<nav class="footer-areas" aria-label="Area guides"><p class="footer-heading">Area guides</p>'+''.join('<a href="/areas/'+slug+'/">'+city+'</a>' for slug,city in [('carmel','Carmel'),('westfield','Westfield'),('fishers','Fishers'),('north-indianapolis','North Indianapolis'),('noblesville','Noblesville'),('zionsville','Zionsville')])+'</nav>'
-        '<div class="footer-contact"><p class="footer-heading">Contact</p><a href="mailto:'+S['email']+'">'+S['email']+'</a></div>'
+        '<div class="footer-contact"><p class="footer-heading">Contact</p><a href="'+S['phone_tel']+'"'+phone_label+'>'+S['phone_display']+'</a><a href="mailto:'+S['email']+'">'+S['email']+'</a></div>'
         '</div><div class="footer-legal">'
         '<p class="disclosure">Nick Giulioni is an Indiana real estate broker affiliated with T&amp;H Realty Services, <span class="nowrap">760 E. 52nd St</span>, <span class="nowrap">Indianapolis, IN 46205</span>, <span class="nowrap">317-255-7767</span>.</p>'
         '<p class="housing"><img src="/assets/equal-housing.svg" width="28" height="28" alt="Equal Housing Opportunity"> Equal Housing Opportunity.</p>'
@@ -335,7 +336,8 @@ def page(path,title,description,h1,body,card='home',noindex=False,hero=False,kic
     main=(heading+body).replace('new-build','<span class="nowrap">new-build</span>')
     if '<form ' in body:
         head+='<script src="/assets/consult-form.js" defer></script>'
-    dest.write_text('<!doctype html>\n<html lang="en"><head>'+head+'</head><body class="page-'+slug+'">'+header(path)+'<main id="main" class="page-main">'+main+'</main>'+footer()+'</body></html>\n')
+    phone_label = f' aria-label="{e(CALL_OR_TEXT)}"' if path.startswith('/areas/') and path != '/areas/' else ''
+    dest.write_text('<!doctype html>\n<html lang="en"><head>'+head+'</head><body class="page-'+slug+'">'+header(path, phone_label)+'<main id="main" class="page-main">'+main+'</main>'+footer(phone_label)+'</body></html>\n')
 
 def media_entries():
     entries = []

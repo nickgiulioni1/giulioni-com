@@ -123,6 +123,8 @@ em { font-style: italic; }
 .site-nav a:hover::after, .site-nav a[aria-current="page"]::after { transform: scaleX(1); }
 .site-nav a[aria-current="page"] { color: var(--ink); }
 .site-actions { display: flex; align-items: center; gap: 1.5rem; padding-left: 1.75rem; border-left: 1px solid var(--line); }
+.header-phone { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); font-weight: 500; font-size: .9375rem; text-decoration: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.header-phone:hover { color: var(--brick); }
 .contact-link {
   display: inline-flex; align-items: center; min-height: 44px; padding: .625rem 1.125rem;
   background: var(--brick); color: var(--card); border: 1px solid var(--brick); border-radius: var(--radius);
@@ -542,12 +544,18 @@ em { font-style: italic; }
 .map-river--canal { stroke-width: 6; }
 .map-brick { fill: none; stroke: #cf9a78; stroke-width: 10; stroke-dasharray: 9 3; }
 
+/* Keep the navigation and all three header actions on one row on smaller desktops. */
+@media (max-width: 1320px) {
+  .site-header-inner { gap: 1.25rem; }
+  .site-name { flex-shrink: 1; }
+  .site-nav { gap: 1.125rem; }
+  .site-actions { gap: .75rem; padding-left: .75rem; }
+}
+
 /* Tablet */
 @media (max-width: 1100px) {
-  .site-header-inner { gap: 1.25rem; }
   .site-name__place { letter-spacing: .08em; }
-  .site-nav { gap: 1.125rem; }
-  .header-booking { display: none; }
+  .header-phone, .header-booking { display: none; }
   .site-actions { padding-left: 0; border-left: 0; }
   .fact-figure { font-size: 2.25rem; }
 }

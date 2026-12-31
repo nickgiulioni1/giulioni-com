@@ -68,12 +68,17 @@ class SiteTests(unittest.TestCase):
         for url,text in self.pages.items():
             with self.subTest(url=url):
                 m=Markup(text)
+                header = re.search(r'<header class="site-header">.*?</header>',text,re.S).group()
                 footer = re.search(r'<footer class="site-footer">.*?</footer>',text,re.S).group()
-                footers.append(footer)
+                phone_label = ''
+                if url.startswith('/areas/') and url != '/areas/':
+                    phone_label = f' aria-label="Call or text {self.site["phone_display"]}"'
+                phone_link = f'href="{self.site["phone_tel"]}"{phone_label}>{self.site["phone_display"]}</a>'
+                self.assertEqual(header.count('<a class="header-phone" '+phone_link), 1)
+                self.assertEqual(footer.count('<a '+phone_link), 1)
+                footers.append(footer.replace(phone_label, '') if phone_label else footer)
                 self.assertLess(text.index('</main>'),text.index('<footer'))
-                for outside_main in (text[:text.index('<main')], text[text.index('</main>'):]):
-                    self.assertNotIn(self.site['phone_display'], outside_main)
-                    self.assertNotIn(self.site['phone_tel'], outside_main)
+                self.assertIn(f'href="{self.site["phone_tel"]}"', text[text.index('<main'):text.index('</main>')])
                 self.assertIn('class="disclosure"',text)
                 self.assertIn('760 E. 52nd St',text)
                 self.assertIn('317-255-7767',text)
@@ -251,7 +256,7 @@ class SiteTests(unittest.TestCase):
                 self.assertEqual(set(re.findall(r'(?:\(\d{3}\) \d{3}-\d{4}|\b\d{3}-\d{3}-\d{4}\b)', text)),
                                  {'(463) 223-9952', '317-255-7767'})
                 phone_links = re.findall(r'<a ([^>]*href="tel:[^>]+)>(.*?)</a>', text)
-                self.assertEqual(len(phone_links), 2)
+                self.assertEqual(len(phone_links), 4)
                 for attrs, label in phone_links:
                     self.assertIn('href="tel:+14632239952"', attrs)
                     self.assertIn('Call or text (463) 223-9952', attrs + label)
