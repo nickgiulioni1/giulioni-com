@@ -12,9 +12,12 @@ CALL_OR_TEXT='Call or text '+S['phone_display']
 AREA_TEL=f'<a href="{S["phone_tel"]}">{e(CALL_OR_TEXT)}</a>'
 HERO_PHONE=f'<p class="hero-call">Or <a href="{S["phone_tel"]}">{e(CALL_OR_TEXT.lower())}</a></p>'
 NAV=[('/sell/','Sell'),('/buy/','Buy'),('/areas/','Areas'),('/about/','About')]
-BOOKING_SLOT = '<span class="booking-slot" hidden></span>'
 
-def header(path, phone_label=''):
+def booking_link(key, classes='btn btn-secondary'):
+    booking = S['booking'][key]
+    return f'<a class="{classes}" href="{e(booking["url"])}" target="_blank" rel="noopener">{e(booking["label"])}</a>'
+
+def header(path):
     def link(href,label):
         a='<a href="'+href+'"'+(' aria-current="page"' if path.startswith(href) else '')+'>'+label+'</a>'
         if href!='/areas/': return a
@@ -24,15 +27,15 @@ def header(path, phone_label=''):
     return ('<a class="skip-link" href="#main">Skip to content</a><header class="site-header"><div class="site-header-inner">'
         '<p class="site-name"><a href="/"><span class="site-name__name">Nick Giulioni</span><span class="site-name__place">Carmel · Westfield · Fishers · <span class="nowrap">North Indianapolis</span></span></a></p>'
         '<nav class="site-nav" aria-label="Primary">'+links+'</nav>'
-        '<div class="site-actions"><a class="header-phone" href="'+S['phone_tel']+'"'+phone_label+'>'+S['phone_display']+'</a>'
+        '<div class="site-actions">'+booking_link('intro', 'contact-link header-booking')+
         '<a class="contact-link" href="/contact/"'+(' aria-current="page"' if path=='/contact/' else '')+'>Request a consult</a></div></div></header>')
 
-def footer(phone_label=''):
+def footer():
     return ('<footer class="site-footer"><div class="footer-top">'
         '<div class="footer-brand"><p class="footer-name">Nick Giulioni</p><p class="footer-tag">Buyer and seller representation in Carmel, Westfield, Fishers, North Indianapolis, Noblesville, and Zionsville, Indiana.</p></div>'
         '<nav class="footer-nav" aria-label="Footer"><p class="footer-heading">Explore</p><a href="/sell/">Sell</a><a href="/buy/">Buy</a><a href="/areas/">Areas</a><a href="/about/">About</a><a href="/podcast/">Podcast</a><a href="/contact/">Contact</a></nav>'
         '<nav class="footer-areas" aria-label="Area guides"><p class="footer-heading">Area guides</p>'+''.join('<a href="/areas/'+slug+'/">'+city+'</a>' for slug,city in [('carmel','Carmel'),('westfield','Westfield'),('fishers','Fishers'),('north-indianapolis','North Indianapolis'),('noblesville','Noblesville'),('zionsville','Zionsville')])+'</nav>'
-        '<div class="footer-contact"><p class="footer-heading">Contact</p><a href="'+S['phone_tel']+'"'+phone_label+'>'+S['phone_display']+'</a><a href="mailto:'+S['email']+'">'+S['email']+'</a></div>'
+        '<div class="footer-contact"><p class="footer-heading">Contact</p><a href="mailto:'+S['email']+'">'+S['email']+'</a></div>'
         '</div><div class="footer-legal">'
         '<p class="disclosure">Nick Giulioni is an Indiana real estate broker affiliated with T&amp;H Realty Services, <span class="nowrap">760 E. 52nd St</span>, <span class="nowrap">Indianapolis, IN 46205</span>, <span class="nowrap">317-255-7767</span>.</p>'
         '<p class="housing"><img src="/assets/equal-housing.svg" width="28" height="28" alt="Equal Housing Opportunity"> Equal Housing Opportunity.</p>'
@@ -42,19 +45,27 @@ def footer(phone_label=''):
 
 def form(source,review=False):
     fields=''
+    contact_help=f'{source}-contact-help'
     for name,label,kind,auto,limit in [('name','Name','text','name',100),('email','Email','email','email',254),('phone','Phone','tel','tel',40),('location','Property address' if review else 'City or address (optional)','text','street-address',300)]:
-        required=' required' if name!='location' or review else ''
-        fields+=f'<label for="{source}-{name}">{label}<input id="{source}-{name}" name="{name}" type="{kind}" autocomplete="{auto}" maxlength="{limit}"{required}></label>'
+        rules=' required' if name=='name' or (review and name=='location') else ''
+        if name in ('email', 'phone'):
+            rules+=f' aria-describedby="{contact_help}"'
+        if name=='name':
+            rules+=r' pattern=".*\S.*"'
+        if name=='email':
+            rules+=r' pattern="[^\s@]+@[^\s@]+\.[^\s@]+" title="Enter an email address such as name@example.com"'
+        fields+=f'<label for="{source}-{name}">{label}<input id="{source}-{name}" name="{name}" type="{kind}" autocomplete="{auto}" maxlength="{limit}"{rules}></label>'
     intents='<input type="hidden" name="intent" value="Sell or rent review">' if review else '<fieldset class="intent-choices"><legend>What can I help with?</legend>'+''.join(f'<label class="choice"><input type="radio" name="intent" value="{v}" required> {v}</label>' for v in ['Buy','Sell','Both','Sell or rent review','Not sure'])+'</fieldset>'
     submit='Request my sell-or-rent review' if review else 'Request a consult'
-    return f'<form method="post" action="/api/consult" class="consult-form"><input type="hidden" name="source" value="{source}"><div class="form-grid">{fields}</div>{intents}<label for="{source}-message">Message (optional)<textarea id="{source}-message" name="message" rows="4" maxlength="2000"></textarea></label><label class="honeypot" aria-hidden="true">Company website<input name="company_website" type="text" tabindex="-1" autocomplete="off"></label><label class="choice consent"><input type="checkbox" name="consent" value="yes" required> <span>I agree that Nick Giulioni may contact me by call, email, or text about this request. Message and data rates may apply. Reply STOP to opt out. See the <a href="/privacy/">privacy policy</a>.</span></label><button class="btn btn-primary" type="submit">{submit}</button></form>'
+    return f'<form method="post" action="/api/consult" class="consult-form"><input type="hidden" name="source" value="{source}"><p class="form-help" id="{contact_help}">Enter a phone number or email address so I can reply.</p><div class="form-grid">{fields}</div>{intents}<label for="{source}-message">Message (optional)<textarea id="{source}-message" name="message" rows="4" maxlength="2000"></textarea></label><label class="honeypot" aria-hidden="true">Company website<input name="company_website" type="text" tabindex="-1" autocomplete="off"></label><label class="choice consent"><input type="checkbox" name="consent" value="yes" required> <span>I agree that Nick Giulioni may contact me by call, email, or text about this request. Message and data rates may apply. Reply STOP to opt out. See the <a href="/privacy/">privacy policy</a>.</span></label><button class="btn btn-primary" type="submit">{submit}</button></form>'
 
 def slot(source):
     return ('<section id="sell-or-rent" class="sell-or-rent"><div class="sell-or-rent__intro"><p class="section-label">A decision before a listing</p><h2>Sell it or rent it?</h2>'
         '<ol class="steps"><li><span>Tell me the address.</span></li><li><span>I compare what it could sell for with what it could rent for.</span></li><li><span>I send it to you myself.</span></li></ol>'
         '<p class="sell-or-rent__caveat">This is not an instant appraisal.</p>'
         '<div class="sell-or-rent__note"><a class="btn owner-calculator" href="https://ballpark.build/giulioni">Compare selling and renting</a>'
-        '<p>Run your own numbers on Ballpark. No email needed unless you ask me to follow up.</p></div></div>'
+        '<p>Run your own numbers on Ballpark. No email needed unless you ask me to follow up.</p></div>'
+        +booking_link('sell_or_rent', 'btn owner-calculator slot-booking')+'</div>'
         '<div class="sell-or-rent__embed">'+form(source,True)+'</div></section>')
 
 def section(title,text,cls='editorial'): return '<section class="'+cls+'"><h2>'+title+'</h2><p>'+text+'</p></section>'
@@ -66,7 +77,7 @@ def cta(label='Request a consult', area=False):
         heading = '<h2 class="closing-title">Let\'s talk through <em>your next move</em></h2>'
         contact = AREA_TEL+f'<br><a href="mailto:{S["email"]}">Email {S["email"]}</a>'
     return ('<section class="closing-cta"><div class="closing-cta__inner">'+heading+
-        '<div class="closing-actions"><a class="btn btn-primary btn-large" href="/contact/">'+label+'</a>'+BOOKING_SLOT+
+        '<div class="closing-actions"><a class="btn btn-primary btn-large" href="/contact/">'+label+'</a>'+booking_link('intro')+
         '<p class="closing-note">'+contact+'<span class="closing-promise">I respond personally, usually the same day.</span>'+'</p><p class="signoff"><span>Talk soon,</span>Nick</p></div></div></section>')
 
 
@@ -322,8 +333,9 @@ def page(path,title,description,h1,body,card='home',noindex=False,hero=False,kic
     slug=('home' if path=='/' else path.strip('/').replace('/','-').replace('.html',''))
     dest=ROOT/('404.html' if path=='/404.html' else path.lstrip('/')+'index.html'); dest.parent.mkdir(parents=True,exist_ok=True)
     main=(heading+body).replace('new-build','<span class="nowrap">new-build</span>')
-    phone_label = f' aria-label="{e(CALL_OR_TEXT)}"' if path.startswith('/areas/') and path != '/areas/' else ''
-    dest.write_text('<!doctype html>\n<html lang="en"><head>'+head+'</head><body class="page-'+slug+'">'+header(path, phone_label)+'<main id="main" class="page-main">'+main+'</main>'+footer(phone_label)+'</body></html>\n')
+    if '<form ' in body:
+        head+='<script src="/assets/consult-form.js" defer></script>'
+    dest.write_text('<!doctype html>\n<html lang="en"><head>'+head+'</head><body class="page-'+slug+'">'+header(path)+'<main id="main" class="page-main">'+main+'</main>'+footer()+'</body></html>\n')
 
 def media_entries():
     entries = []
@@ -360,11 +372,21 @@ HOME=(
     '<section class="home-hero"><div class="hero-grid">'
     '<div class="hero-content"><p class="page-kicker">Indiana real estate broker<span class="kicker-sep"> · </span><span class="kicker-firm">T&amp;H Realty Services</span></p>'
     '<h1 class="hero-lede">I see what a house <em>needs.</em></h1>'
-    f"<p class=\"hero-targeting\">I'm Nick Giulioni. I've touched {e(S['properties_touched'])} properties as an Indianapolis investor since 2017, "
-    "and years of renovation and new-build work taught me to look past the finishes. "
-    "Now I help buyers and sellers in Carmel, Westfield, Fishers, and North Indianapolis, plus Noblesville and Zionsville.</p>"
-    '<div class="hero-actions"><a class="btn btn-primary btn-large" href="/contact/">Request a consult</a>'+BOOKING_SLOT
+    "<p class=\"hero-targeting\">I help buyers spot expensive surprises and sellers decide what's actually worth fixing. "
+    f"With {e(S['properties_touched'])} properties touched as an Indy investor, I bring that experience to your next move.</p>"
+    '<div class="hero-actions"><a class="btn btn-primary btn-large" href="/contact/">Request a consult</a>'+booking_link('intro', 'btn btn-secondary btn-large')
     +HERO_PHONE+'</div></div>'+hero_figure()+'</div></section>'
+    '<section class="home-paths"><h2>Buying or selling?</h2><div class="paths">'
+    '<a class="path" href="/sell/"><span class="path-title">Selling</span>'
+    '<span class="path-text">Before you list, let’s decide what’s worth fixing, what can wait, and whether selling or renting makes more sense.</span>'
+    '<span class="path-arrow" aria-hidden="true">→</span></a>'
+    '<a class="path" href="/buy/"><span class="path-title">Buying</span>'
+    '<span class="path-text">I’ll help you compare towns and see past the finishes, so you know what a house will really need.</span>'
+    '<span class="path-arrow" aria-hidden="true">→</span></a></div></section>'
+    '<section class="home-case-study"><div class="work-head"><h2>Before and after</h2></div>'
+    +flip_pair('flip-01-indianapolis-kitchen', '(max-width: 808px) 46vw, 384px')
+    +f'<p class="case-study-caption">{e(S["home_case_study_caption"])}</p></section>'
+    +slot('sell-or-rent-home')
     +FACTS+
     '<section class="approach"><h2>A practical eye for your next home</h2><div>'
     '<p class="approach-lead">I spent about ten years leading sales in e-commerce before real estate became my work. '
@@ -373,28 +395,20 @@ HOME=(
     'I live in Carmel, and I bring that eye to every buyer and seller I work with.</p>'
     '<a class="text-link" href="/about/">More about me</a></div></section>'
     +gallery(
-        ['flip-01-indianapolis-kitchen', 'flip-04-indianapolis-living', 'flip-07-westfield-bathroom'],
-        'I see what a house needs.',
+        ['flip-04-indianapolis-living', 'flip-07-westfield-bathroom'],
+        'More renovation projects',
         RENOVATION_INTRO,
         '<div class="hero-actions"><a class="btn btn-primary" href="/contact/">Request a consult</a>'
         '<a class="text-link" href="/about/#properties-worked-on">See all seven before-and-after pairs</a></div>',
     )+
-    '<section class="home-paths"><h2>Buying or selling?</h2><div class="paths">'
-    '<a class="path" href="/sell/"><span class="path-title">Selling</span>'
-    '<span class="path-text">Before you list, let’s decide what’s worth fixing, what can wait, and whether selling or renting makes more sense.</span>'
-    '<span class="path-arrow" aria-hidden="true">→</span></a>'
-    '<a class="path" href="/buy/"><span class="path-title">Buying</span>'
-    '<span class="path-text">I’ll help you compare towns and see past the finishes, so you know what a house will really need.</span>'
-    '<span class="path-arrow" aria-hidden="true">→</span></a></div></section>'
     '<section class="towns"><div class="towns-head"><h2>Find a place that fits your day</h2>'
     '<div class="towns-head__aside"><a class="text-link" href="/areas/">See every area guide</a></div></div>'
     +towns('h3')+more_towns()+'</section>'
-    +slot('sell-or-rent-home')
     +section('The podcast', POD+' <a href="/podcast/">Podcast and earlier media</a>.')
     +cta()
 )
 
-AREA_ACTIONS = '<a class="btn btn-primary btn-large" href="/contact/">Request a consult</a>'+BOOKING_SLOT+'<p class="hero-call">'+AREA_TEL+'</p>'
+AREA_ACTIONS = '<a class="btn btn-primary btn-large" href="/contact/">Request a consult</a>'+booking_link('intro')+'<p class="hero-call">'+AREA_TEL+'</p>'
 SELLER_ACTIONS = ('<div class="hero-actions"><a class="btn btn-primary" href="/contact/">Request a seller consult</a>'
                   '<a class="hero-link" href="/sell/#sell-or-rent">Ask about sell or rent</a></div>')
 
@@ -439,7 +453,7 @@ def build():
          +slot('sell-or-rent-sell')+cta(),
          card='sell', kicker='Indiana real estate broker<span class="kicker-sep"> · </span><span class="kicker-firm">T&amp;H Realty Services</span>',
          deck='I help sellers in Carmel, Westfield, Fishers, North Indianapolis, Noblesville, and Zionsville decide what to fix and when to list.',
-         actions='<a class="btn btn-primary btn-large" href="/contact/">Request a consult</a>'+BOOKING_SLOT+HERO_PHONE+'<a class="hero-link hero-link--quiet" href="#sell-or-rent">Ask about sell or rent</a>',
+         actions='<a class="btn btn-primary btn-large" href="/contact/">Request a consult</a>'+booking_link('sell_or_rent')+HERO_PHONE+'<a class="hero-link hero-link--quiet" href="#sell-or-rent">Ask about sell or rent</a>',
          variant='band')
     page('/buy/', 'Buying a home in Carmel and North Indianapolis | Nick Giulioni',
          'Compare towns, home condition and new-build choices with a personal buyer consult for Indianapolis’ north side and suburbs from Nick Giulioni.',
@@ -803,12 +817,12 @@ def build():
          deck="I'm Nick Giulioni, an Indiana real estate broker with T&amp;H Realty Services. I help buyers and sellers in Carmel, Westfield, Fishers, North Indianapolis, Noblesville, and Zionsville, especially when a house needs work or an owner is deciding whether to sell or keep it.",
          art=arts_district_portrait(), variant='portrait')
     CONTACT_CARD=('<aside class="contact-aside" aria-label="Contact Nick directly"><div class="contact-id">'+picture('(max-width: 900px) 56px, 88px','portrait contact-portrait')+'<div><p class="contact-aside__name">Nick Giulioni</p><p class="contact-aside__role">Indiana real estate broker, <span class="nowrap">T&amp;H Realty Services</span></p></div></div><div class="contact-line"><a class="contact-call" href="'+S['phone_tel']+'">Call '+S['phone_display']+'</a><a class="contact-email" href="mailto:'+S['email']+'"><span class="contact-email__label">Email</span><span class="contact-email__addr">'+S['email']+'</span></a></div><p class="contact-aside__note">I respond personally, <span class="nowrap">usually the same day.</span></p></aside>')
-    page('/contact/', 'Request a consult | Nick Giulioni', 'Request a buyer, seller or sell-versus-rent consult with Nick Giulioni in Central Indiana.', 'Request a consult', '<section class="contact-layout"><div class="contact-form-card">'+BOOKING_SLOT+form('contact')+'</div></section>', kicker='Buyer, seller or sell-versus-rent', deck='Tell me what you are considering. We can work out the next step together.', art=CONTACT_CARD, variant='contact')
-    page('/contact/thanks/', 'Thank you | Nick Giulioni', 'Your consult request has been received.', 'Thanks. I will reply personally, usually the same day.', '<section class="plain"><p><a href="/">Back home</a></p></section>',noindex=True,variant='band')
+    page('/contact/', 'Request a consult | Nick Giulioni', 'Request a buyer, seller or sell-versus-rent consult with Nick Giulioni in Central Indiana.', 'Request a consult', '<section class="contact-layout"><div class="contact-form-card">'+form('contact')+'</div></section>', kicker='Buyer, seller or sell-versus-rent', deck='Tell me what you are considering. We can work out the next step together.', actions=booking_link('intro'), art=CONTACT_CARD, variant='contact')
+    page('/contact/thanks/', 'Thank you | Nick Giulioni', 'Your consult request has been received.', 'Thanks. I will reply personally, usually the same day.', '<section class="plain"><p><a href="/">Back home</a></p><p>'+AREA_TEL+'</p></section>',noindex=True,variant='band')
     page('/contact/error/', 'Request not sent | Nick Giulioni', 'Contact Nick directly if your consult request could not be sent.', 'That did not go through', '<section class="plain"><p>Please email <a href="mailto:'+S['email']+'">'+S['email']+'</a> or call <a href="'+S['phone_tel']+'">'+S['phone_display']+'</a>.</p><p><a href="/">Back home</a></p></section>',noindex=True,variant='band')
-    page('/privacy/', 'Privacy | Nick Giulioni', 'How Nick Giulioni uses and protects information submitted through the consult form.', 'Privacy', section('Your request','Effective December 31, 2026. The form collects your name, email, phone, city or address, intent, message, and consent, along with the page source and receipt time. I use this information to reply to your consult request. The email notification is the stored record for now.')+section('Contact and consent','Your consent covers calls, emails, and texts from Nick about your request. Message and data rates may apply. Reply STOP to opt out of texts. Consent is only for responding to this request; it does not enroll you in a campaign. You can also contact me directly by email or phone.')+section('Processing and deletion','Vercel provides hosting for the site and processes submissions. Resend processes the email notification, and the Quo text service processes the text notification. Your data is not sold or shared for marketing. To request deletion, email <a href="mailto:'+S['email']+'">'+S['email']+'</a>.')+section('Website analytics.', "This site uses Google Analytics cookies to understand how visitors use the site, such as which pages they visit and whether they request a consult, call, or text. Google Analytics does not receive the information you enter in my forms. You can opt out with <a href=\"https://tools.google.com/dlpage/gaoptout\">Google's Analytics Opt-out Browser Add-on</a>."),kicker='Privacy policy',variant='band')
+    page('/privacy/', 'Privacy | Nick Giulioni', 'How Nick Giulioni uses and protects information submitted through the consult form.', 'Privacy', section('Your request','Effective December 31, 2026. The form collects your name, email, phone, city or address, intent, message, and consent, along with the page source and receipt time. I use this information to reply to your consult request. The email notification is the stored record for now.')+section('Contact and consent','Your consent covers calls, emails, and texts from Nick about your request. Message and data rates may apply. Reply STOP to opt out of texts. Consent is only for responding to this request; it does not enroll you in a campaign. You can also contact me directly by email or at '+TEL+'.')+section('Processing and deletion','Vercel provides hosting for the site and processes submissions. Resend processes the email notification, and the Quo text service processes the text notification. Your data is not sold or shared for marketing. To request deletion, email <a href="mailto:'+S['email']+'">'+S['email']+'</a>.')+section('Website analytics.', "This site uses Google Analytics cookies to understand how visitors use the site, such as which pages they visit and whether they request a consult, call, or text. Google Analytics does not receive the information you enter in my forms. You can opt out with <a href=\"https://tools.google.com/dlpage/gaoptout\">Google's Analytics Opt-out Browser Add-on</a>."),kicker='Privacy policy',variant='band')
     page('/podcast/', 'Podcast and earlier media | Nick Giulioni', 'The Indy Real Estate Investing Podcast and earlier real estate conversations with Nick Giulioni.', 'Podcast', '<section class="media-section"><h2>Earlier media</h2><div class="media-entries">'+media_entries()+'</div></section>'+cta(),card='podcast',kicker='On the mic',deck=POD,actions='<a class="btn btn-secondary" href="https://indyreiwiththrealty.podbean.com/">Listen to the show</a>',variant='band')
-    page('/404.html', 'Page not found | Nick Giulioni', 'Find your way back to Nick Giulioni’s Central Indiana real estate site.', 'This page has moved', '<section class="plain"><p>Try <a href="/">home</a>, <a href="/sell/">selling</a>, <a href="/buy/">buying</a>, or <a href="/contact/">request a consult</a>.</p></section>',noindex=True,variant='band')
+    page('/404.html', 'Page not found | Nick Giulioni', 'Find your way back to Nick Giulioni’s Central Indiana real estate site.', 'This page has moved', '<section class="plain"><p>Try <a href="/">home</a>, <a href="/sell/">selling</a>, <a href="/buy/">buying</a>, or <a href="/contact/">request a consult</a>.</p><p>'+AREA_TEL+'</p></section>',noindex=True,variant='band')
 
 if __name__=='__main__':
     build()

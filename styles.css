@@ -123,8 +123,6 @@ em { font-style: italic; }
 .site-nav a:hover::after, .site-nav a[aria-current="page"]::after { transform: scaleX(1); }
 .site-nav a[aria-current="page"] { color: var(--ink); }
 .site-actions { display: flex; align-items: center; gap: 1.5rem; padding-left: 1.75rem; border-left: 1px solid var(--line); }
-.header-phone { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); font-weight: 500; font-size: .9375rem; text-decoration: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.header-phone:hover { color: var(--brick); }
 .contact-link {
   display: inline-flex; align-items: center; min-height: 44px; padding: .625rem 1.125rem;
   background: var(--brick); color: var(--card); border: 1px solid var(--brick); border-radius: var(--radius);
@@ -134,6 +132,7 @@ em { font-style: italic; }
 .contact-link:hover { background: var(--brick-deep); border-color: var(--brick-deep); color: var(--card); }
 .contact-link[aria-current="page"] { background: transparent; color: var(--brick); }
 .contact-link[aria-current="page"]:hover { background: transparent; color: var(--brick-deep); }
+.header-booking { color: var(--brick); background: transparent; }
 
 /* Main: every top-level block is full-bleed with a centred measure. */
 .page-main > * { padding-left: var(--pad-l); padding-right: var(--pad-r); }
@@ -275,12 +274,14 @@ em { font-style: italic; }
 .owner-calculator { color: var(--green); background: var(--on-dark); text-align: center; }
 .owner-calculator:hover { color: var(--green); background: var(--brick-light); }
 .owner-calculator:focus-visible { outline-color: var(--brick-light); }
+.slot-booking { margin-top: 1rem; }
 .sell-or-rent__note p { color: var(--on-dark-soft); margin: .75rem 0 0; max-width: 36ch; }
 .sell-or-rent__embed { background: var(--card); color: var(--ink); border-radius: var(--radius); padding: clamp(1.5rem, 3vw, 2.5rem); box-shadow: 0 30px 60px -30px rgba(0, 0, 0, .55); }
 .sell-or-rent__embed .consult-form { margin: 0; }
 
 /* Forms */
 .consult-form { max-width: 46rem; }
+.form-help { color: var(--ink-soft); font-size: .9375rem; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.25rem; }
 .consult-form label { display: block; font-size: .9375rem; font-weight: 600; color: var(--ink); }
 .consult-form input:not([type=radio]):not([type=checkbox]), .consult-form textarea {
@@ -306,6 +307,9 @@ em { font-style: italic; }
 
 /* Before and after */
 .work-gallery { padding-block: var(--space); background: var(--card); }
+.home-case-study { padding-block: var(--space-s); background: var(--card); }
+.home-case-study .flip-pair { max-width: 48rem; }
+.case-study-caption { max-width: 48ch; margin: 1rem 0 0; color: var(--ink-soft); }
 .work-head { margin-bottom: clamp(1.75rem, 4vw, 3rem); }
 .work-head p:not(.section-label) { margin: 1rem 0 0; color: var(--ink-soft); max-width: 42rem; }
 .renovation-notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem 2rem; list-style: none; margin: 1.75rem 0 0; padding: 0; }
@@ -543,7 +547,7 @@ em { font-style: italic; }
   .site-header-inner { gap: 1.25rem; }
   .site-name__place { letter-spacing: .08em; }
   .site-nav { gap: 1.125rem; }
-  .header-phone { display: none; }
+  .header-booking { display: none; }
   .site-actions { padding-left: 0; border-left: 0; }
   .fact-figure { font-size: 2.25rem; }
 }

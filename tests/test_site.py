@@ -58,15 +58,22 @@ class SiteTests(unittest.TestCase):
                  if '300+' in unescape(path.read_text())]
         self.assertEqual(stale, [], 'Old properties count in rendered HTML')
 
+    def test_rendered_pages_do_not_ship_pending_case_study_copy(self):
+        pending = [url for url, text in self.pages.items()
+                   if '[CASE STUDY COPY PENDING NICK]' in unescape(text)]
+        self.assertEqual(pending, [], 'Replace the pending case study caption in site.json and regenerate the HTML.')
+
     def test_shared_footer_contact_and_copy(self):
         footers = []
         for url,text in self.pages.items():
             with self.subTest(url=url):
                 m=Markup(text)
                 footer = re.search(r'<footer class="site-footer">.*?</footer>',text,re.S).group()
-                # Area guides give the same visible phone number an action label.
-                footers.append(footer.replace(' aria-label="Call or text (463) 223-9952"', ''))
+                footers.append(footer)
                 self.assertLess(text.index('</main>'),text.index('<footer'))
+                for outside_main in (text[:text.index('<main')], text[text.index('</main>'):]):
+                    self.assertNotIn(self.site['phone_display'], outside_main)
+                    self.assertNotIn(self.site['phone_tel'], outside_main)
                 self.assertIn('class="disclosure"',text)
                 self.assertIn('760 E. 52nd St',text)
                 self.assertIn('317-255-7767',text)
@@ -96,7 +103,10 @@ class SiteTests(unittest.TestCase):
                 self.assertEqual(m.attrs('form')[0]['method'],'post')
                 self.assertEqual(m.attrs('form')[0]['action'],'/api/consult')
                 fields={a.get('name'):a for tag,a in m.tags if tag in ['input','textarea']}
-                for field in ['name','email','phone','consent']: self.assertIn('required',fields[field])
+                for field in ['name','consent']: self.assertIn('required',fields[field])
+                for field in ['email','phone']:
+                    self.assertNotIn('required',fields[field])
+                    self.assertEqual(fields[field]['aria-describedby'], fields['source']['value']+'-contact-help')
                 self.assertNotIn('checked',fields['consent'])
                 self.assertEqual(fields['company_website']['tabindex'],'-1')
                 self.assertEqual(fields['company_website']['autocomplete'],'off')
@@ -127,6 +137,14 @@ class SiteTests(unittest.TestCase):
                 )
             else:
                 self.assertEqual(ballpark_links, ['https://ballpark.build'] if url == '/about/' else [], url)
+            bookings = [a for a in Markup(text).attrs('a') if a.get('href', '').startswith('https://cal.com/')]
+            expected = {self.site['booking']['intro']['url']}
+            if url in ['/', '/sell/']:
+                expected.add(self.site['booking']['sell_or_rent']['url'])
+            self.assertEqual({a['href'] for a in bookings}, expected, url)
+            for link in bookings:
+                self.assertEqual(link.get('target'), '_blank')
+                self.assertEqual(link.get('rel'), 'noopener')
         appearances = self.site['podcast_appearances']
         podcast = self.pages['/podcast/']
         self.assertEqual(len(Markup(podcast).attrs('article')), 12)
@@ -157,7 +175,8 @@ class SiteTests(unittest.TestCase):
                 self.assertEqual(len(ids),len(set(ids)))
                 self.assertFalse(m.attrs('iframe'))
                 schema = [{'type': 'application/ld+json'}] if url in ('/', '/about/') else []
-                self.assertEqual(m.attrs('script'), [{'defer': None, 'src': '/assets/analytics.js'}] + schema)
+                consult = [{'src': '/assets/consult-form.js', 'defer': None}] if m.attrs('form') else []
+                self.assertEqual(m.attrs('script'), [{'defer': None, 'src': '/assets/analytics.js'}] + schema + consult)
                 for tag,a in m.tags:
                     self.assertFalse(any(k.startswith('on') or k=='style' for k in a))
                     for key in ['href','src']:
@@ -227,7 +246,7 @@ class SiteTests(unittest.TestCase):
                 self.assertEqual(set(re.findall(r'(?:\(\d{3}\) \d{3}-\d{4}|\b\d{3}-\d{3}-\d{4}\b)', text)),
                                  {'(463) 223-9952', '317-255-7767'})
                 phone_links = re.findall(r'<a ([^>]*href="tel:[^>]+)>(.*?)</a>', text)
-                self.assertEqual(len(phone_links), 4)
+                self.assertEqual(len(phone_links), 2)
                 for attrs, label in phone_links:
                     self.assertIn('href="tel:+14632239952"', attrs)
                     self.assertIn('Call or text (463) 223-9952', attrs + label)
