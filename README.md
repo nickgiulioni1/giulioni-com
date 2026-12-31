@@ -26,10 +26,10 @@ Tests cover static structure, shared copy, links, forms, headers, image metadata
 
 ## Photos
 
-All photos are driven by `site.json` and must be metadata-stripped (EXIF, GPS, XMP, ICC) before they are committed; the tests check every file under `assets/`. Each photo is a set of files named `<id>-<size>.<avif|webp|jpg>`, where size is the long edge in pixels (800, 1200, 1600 and, for wide area photos, 2400). Empty slots render nothing (the home hero falls back to the existing portrait).
+Photo slots are driven by `site.json`. Strip EXIF, GPS, XMP and ICC metadata before committing photos. The tests check every file under `assets/`. Each photo has AVIF, WebP, and JPEG files named `<id>-<size>.<ext>`. Sizes are the long edge in pixels (440, 600, 800, 1086, 1200, 1600 and, for wide area photos, 2400). Use only sizes at or below the original resolution.
 
-- `work_gallery`: ordered list of `{"id", "place", "detail", "alt"}`; files in `assets/work/`. `work_gallery_credit` is an optional credit line.
-- `hero_photo`: `null` or `{"id", "alt"}`; files in `assets/nick/`. Portrait 2:3.
+- `work_gallery`: ordered object keyed by pair ID. Each pair has `city`, `room`, and separate `before` and `after` alt text. Store the images under `assets/work/` as `<pair-id>-before-<size>.<ext>` and `<pair-id>-after-<size>.<ext>`. Captions show the city and room. The complete gallery is on About, and the other pages select individual pairs by ID.
+- `hero_photo`: `null` or `{"id", "alt"}`. Store the 2:3 portrait files in `assets/nick/`. Home, About, and the Carmel guide use this portrait and fall back to the existing portrait when the slot is empty.
 - `about_photos`: up to three `{"id", "alt", "caption"?, "credit"?, "fit"?}`; files in `assets/nick/`. Portrait 4:5 for the first two photos, side by side above 600px wide and stacked at 600px and below, with a full-width 3:2 landscape below when three are supplied; landscape 3:2 for one. `"fit": "contain"` shows the full 4:5 frame with `object-fit: contain` and no `object-position`, never cropped; the family photo must keep it.
 - `area_photos`: one key per area slug, `null` or `{"id", "alt", "caption", "credit", "license"?, "license_url"?, "source_url"?}`; files in `assets/areas/`. Landscape 3:2. A credit is required.
 
