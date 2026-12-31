@@ -26,8 +26,7 @@
     page_referrer: document.referrer ? new URL(document.referrer).origin + '/' : '',
   });
   gtag('js', new Date());
-  gtag('config', GA4_MEASUREMENT_ID, { send_page_view: false });
-  gtag('event', 'page_view');
+  gtag('config', GA4_MEASUREMENT_ID);
   if (successEvent) gtag('event', successEvent);
 
   document.addEventListener('click', event => {

@@ -197,6 +197,11 @@ class SiteTests(unittest.TestCase):
         self.assertIn('fetchpriority="high"',self.pages['/'])
         self.assertIn('<picture>',self.pages['/'])
 
+    def test_analytics_uses_the_automatic_page_view(self):
+        analytics = (ROOT/'assets'/'analytics.js').read_text()
+        self.assertNotRegex(analytics, r"""gtag\(\s*['"]event['"]\s*,\s*['"]page_view['"]""")
+        self.assertRegex(analytics, r"""gtag\(\s*['"]config['"]\s*,\s*GA4_MEASUREMENT_ID\s*\)""")
+
     def test_headers_and_deploy_exclusions(self):
         headers={h['key']:h['value'] for h in self.config['headers'][0]['headers']}
         self.assertEqual(headers['Content-Security-Policy'],
