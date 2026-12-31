@@ -4,15 +4,23 @@ const WINDOW = 10 * 60 * 1000;
 const INTENTS = new Set(['Buy', 'Sell', 'Both', 'Sell or rent review', 'Not sure']);
 const SOURCES = new Set(['contact', 'home', 'sell', 'buy', 'about', 'areas', 'area-carmel', 'area-westfield', 'area-fishers', 'sell-or-rent-home', 'sell-or-rent-sell']);
 const ENV = ['RESEND_API_KEY', 'NOTIFY_EMAIL_TO', 'NOTIFY_EMAIL_FROM', 'QUO_API_KEY', 'QUO_FROM_NUMBER', 'NOTIFY_SMS_TO'];
+const PRODUCTION_HOSTS = new Set(['giulioni.com', 'www.giulioni.com']);
+const THANKS_PATH = '/contact/thanks/';
 
 function createHandler({ env = process.env, fetcher = globalThis.fetch, now = Date.now, log = console.log } = {}) {
   const limits = new Map();
   return async function consult(req, res) {
     const id = randomUUID();
-    const finish = (success, status) => {
+    const finish = (success, status, marker) => {
       log(id, status);
+      let location = success ? THANKS_PATH : '/contact/error/';
+      if (marker && PRODUCTION_HOSTS.has(req.headers.host)) {
+        // Match the cookie to this redirect so concurrent submissions stay separate.
+        res.setHeader('Set-Cookie', `consult_success_${id}=${marker}; Max-Age=60; Path=${THANKS_PATH}; SameSite=Lax; Secure`);
+        location += `#consult-success=${id}`;
+      }
       res.setHeader('Cache-Control', 'no-store');
-      res.setHeader('Location', success ? '/contact/thanks/' : '/contact/error/');
+      res.setHeader('Location', location);
       res.statusCode = 303;
       res.end();
     };
@@ -57,10 +65,13 @@ function createHandler({ env = process.env, fetcher = globalThis.fetch, now = Da
       const text = ['Name: ' + data.name, 'Email: ' + data.email, 'Phone: ' + data.phone, 'City or address: ' + (data.location || ''), 'Intent: ' + data.intent, 'Message: ' + (data.message || ''), 'Consent: yes', 'Source: ' + data.source, 'Received: ' + received].join('\n');
       const email = await fetcher('https://api.resend.com/emails', { method: 'POST', signal: AbortSignal.timeout(8000), headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: env.NOTIFY_EMAIL_FROM, to: [env.NOTIFY_EMAIL_TO], reply_to: data.email, subject: 'Consult request: ' + data.intent + ', ' + data.source, text }) });
       if (!email.ok) return finish(false, 'email failed');
+      const marker = data.source.startsWith('sell-or-rent-') ? 'address_check' : 'consult';
+      let status = 'email sent; text failed';
       try {
         const sms = await fetcher('https://api.quo.com/v1/messages', { method: 'POST', signal: AbortSignal.timeout(5000), headers: { Authorization: env.QUO_API_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: env.QUO_FROM_NUMBER, to: [env.NOTIFY_SMS_TO], content: `${data.name}: ${data.intent}, ${data.source}, ${data.phone}` }) });
-        return finish(true, sms.ok ? 'sent' : 'email sent; text failed');
-      } catch { return finish(true, 'email sent; text failed'); }
+        if (sms.ok) status = 'sent';
+      } catch { /* The email already went through. */ }
+      return finish(true, status, marker);
     } catch { return finish(false, 'request failed'); }
   };
 }

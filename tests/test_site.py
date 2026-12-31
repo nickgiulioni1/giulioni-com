@@ -156,7 +156,8 @@ class SiteTests(unittest.TestCase):
                 ids=[a['id'] for _,a in m.tags if 'id' in a]
                 self.assertEqual(len(ids),len(set(ids)))
                 self.assertFalse(m.attrs('iframe'))
-                for a in m.attrs('script'): self.assertEqual(a.get('type'),'application/ld+json')
+                schema = [{'type': 'application/ld+json'}] if url in ('/', '/about/') else []
+                self.assertEqual(m.attrs('script'), [{'defer': None, 'src': '/assets/analytics.js'}] + schema)
                 for tag,a in m.tags:
                     self.assertFalse(any(k.startswith('on') or k=='style' for k in a))
                     for key in ['href','src']:
@@ -179,7 +180,12 @@ class SiteTests(unittest.TestCase):
 
     def test_headers_and_deploy_exclusions(self):
         headers={h['key']:h['value'] for h in self.config['headers'][0]['headers']}
-        self.assertEqual(headers['Content-Security-Policy'],"default-src 'self'; img-src 'self'; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; frame-src 'none'; object-src 'none'; upgrade-insecure-requests")
+        self.assertEqual(headers['Content-Security-Policy'],
+                         "default-src 'self'; script-src 'self' https://*.googletagmanager.com; "
+                         "img-src 'self' https://*.google-analytics.com https://*.googletagmanager.com; "
+                         "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; "
+                         "style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; "
+                         "frame-src 'none'; object-src 'none'; upgrade-insecure-requests")
         for key in ['X-Content-Type-Options','Referrer-Policy','Permissions-Policy']: self.assertTrue(headers[key])
         self.assertNotIn('git',self.config)
         for path in ['/contact/thanks/','/contact/error/','/api/(.*)']:
@@ -247,7 +253,6 @@ class SiteTests(unittest.TestCase):
                     self.assertEqual(metas[f'{platform}:title'], title)
                     self.assertEqual(metas[f'{platform}:description'], metas['description'])
                     self.assertEqual(metas[f'{platform}:image'], 'https://giulioni.com/assets/og-areas.png')
-                self.assertFalse(m.attrs('script'))
 
     def test_sell_or_rent_steps_wrap_their_text(self):
         # Each step is a two-column grid (counter + text); a bare inline element would become its own grid cell.

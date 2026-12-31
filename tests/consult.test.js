@@ -4,7 +4,7 @@ const { Readable } = require('node:stream');
 const { createHandler } = require('../api/consult.js');
 const fields = { name: 'Sample Visitor', email: 'visitor@example.test', phone: '202-555-0147', intent: 'Buy', consent: 'yes', source: 'contact', company_website: '' };
 const env = Object.fromEntries(['RESEND_API_KEY', 'NOTIFY_EMAIL_TO', 'NOTIFY_EMAIL_FROM', 'QUO_API_KEY', 'QUO_FROM_NUMBER', 'NOTIFY_SMS_TO'].map(k => [k, 'test-value']));
-async function submit(handler, values = {}, options = {}) {
+async function submitResponse(handler, values = {}, options = {}) {
   const req = Readable.from([new URLSearchParams({ ...fields, ...values }).toString()]);
   req.method = options.method || 'POST';
   req.headers = { 'content-type': 'application/x-www-form-urlencoded', ...options.headers };
@@ -14,7 +14,10 @@ async function submit(handler, values = {}, options = {}) {
   await handler(req, res);
   assert.equal(res.statusCode, 303);
   assert.equal(headers['Cache-Control'], 'no-store');
-  return headers.Location;
+  return headers;
+}
+async function submit(handler, values, options) {
+  return (await submitResponse(handler, values, options)).Location;
 }
 function setup(extra = {}) {
   const calls = [], logs = [];
@@ -39,4 +42,37 @@ test('unconfigured requests never consume the configured limit', async () => {
   assert.ok(logs.every(entry => entry[1] === 'notifications not configured'));
   Object.assign(config, env);
   assert.equal(await submit(handler), '/contact/thanks/');
+});
+
+test('production successes carry a distinct short-lived marker for each form submission', async () => {
+  const { handler } = setup();
+  const ids = new Set();
+  for (const [host, values, marker] of [
+    ['giulioni.com', {}, 'consult'],
+    ['giulioni.com', { source: 'sell-or-rent-home', intent: 'Sell or rent review', location: '123 Test St' }, 'address_check'],
+    ['www.giulioni.com', { source: 'sell-or-rent-sell', intent: 'Sell or rent review', location: '123 Test St' }, 'address_check'],
+  ]) {
+    const headers = await submitResponse(handler, values, { headers: { host } });
+    const match = headers.Location.match(/^\/contact\/thanks\/#consult-success=([\da-f-]{36})$/);
+    assert.ok(match, headers.Location);
+    assert.ok(!ids.has(match[1]));
+    ids.add(match[1]);
+    assert.equal(headers['Set-Cookie'], `consult_success_${match[1]}=${marker}; Max-Age=60; Path=/contact/thanks/; SameSite=Lax; Secure`);
+  }
+});
+
+test('only confirmed production submissions set analytics markers', async () => {
+  const { handler } = setup();
+  const prod = { headers: { host: 'giulioni.com' } };
+  const down = setup({ fetcher: async () => ({ ok: false }) });
+  for (const [response, location] of [
+    [await submitResponse(handler, { company_website: 'filled' }, prod), '/contact/thanks/'],
+    [await submitResponse(handler, { consent: '' }, prod), '/contact/error/'],
+    [await submitResponse(handler, { source: 'sell-or-rent-sell', intent: 'Sell or rent review' }, prod), '/contact/error/'],
+    [await submitResponse(down.handler, {}, prod), '/contact/error/'],
+    [await submitResponse(handler, {}, { headers: { host: 'giulioni-com-preview.vercel.app' } }), '/contact/thanks/'],
+  ]) {
+    assert.equal(response.Location, location);
+    assert.equal(response['Set-Cookie'], undefined);
+  }
 });
