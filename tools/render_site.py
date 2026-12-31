@@ -10,7 +10,9 @@ POD=e(S['podcast_line'])
 TEL='<a href="'+S['phone_tel']+'">'+S['phone_display']+'</a>'
 CALL_OR_TEXT='Call or text '+S['phone_display']
 AREA_TEL=f'<a href="{S["phone_tel"]}">{e(CALL_OR_TEXT)}</a>'
+HERO_PHONE=f'<p class="hero-call">Or <a href="{S["phone_tel"]}">{e(CALL_OR_TEXT.lower())}</a></p>'
 NAV=[('/sell/','Sell'),('/buy/','Buy'),('/areas/','Areas'),('/about/','About')]
+BOOKING_SLOT = '<span class="booking-slot" hidden></span>'
 
 def header(path, phone_label=''):
     def link(href,label):
@@ -20,7 +22,7 @@ def header(path, phone_label=''):
         return '<div class="nav-areas">'+a+'<div class="nav-menu">'+menu+'</div></div>'
     links=''.join(link(href,label) for href,label in NAV)
     return ('<a class="skip-link" href="#main">Skip to content</a><header class="site-header"><div class="site-header-inner">'
-        '<p class="site-name"><a href="/"><span class="site-name__name">Nick Giulioni</span><span class="site-name__place">Carmel · Westfield · Fishers</span></a></p>'
+        '<p class="site-name"><a href="/"><span class="site-name__name">Nick Giulioni</span><span class="site-name__place">Carmel · Westfield · Fishers · <span class="nowrap">North Indianapolis</span></span></a></p>'
         '<nav class="site-nav" aria-label="Primary">'+links+'</nav>'
         '<div class="site-actions"><a class="header-phone" href="'+S['phone_tel']+'"'+phone_label+'>'+S['phone_display']+'</a>'
         '<a class="contact-link" href="/contact/"'+(' aria-current="page"' if path=='/contact/' else '')+'>Request a consult</a></div></div></header>')
@@ -62,7 +64,7 @@ def cta(label='Request a consult', area=False):
         heading = '<h2 class="closing-title">Let\'s talk through <em>your next move</em></h2>'
         contact = AREA_TEL+f'<br><a href="mailto:{S["email"]}">Email {S["email"]}</a>'
     return ('<section class="closing-cta"><div class="closing-cta__inner">'+heading+
-        '<div class="closing-actions"><a class="btn btn-primary btn-large" href="/contact/">'+label+'</a>'
+        '<div class="closing-actions"><a class="btn btn-primary btn-large" href="/contact/">'+label+'</a>'+BOOKING_SLOT+
         '<p class="closing-note">'+contact+'<span class="closing-promise">I respond personally, usually the same day.</span>'+'</p><p class="signoff"><span>Talk soon,</span>Nick</p></div></div></section>')
 
 
@@ -106,22 +108,6 @@ MAPS={
     '<text class="map-label map-label--place" x="336" y="120">Fishers</text><text class="map-label map-label--place" x="336" y="142">District</text>'
     '<text class="map-label map-label--muted" x="420" y="282">I-69</text></svg>'),
 }
-MAPS['north-indianapolis']=('<svg class="map map--north-indianapolis" viewBox="0 0 480 300" aria-hidden="true" focusable="false">'
-    '<rect class="map-ground" width="480" height="300"/>'
-    '<path class="map-road map-road--minor" d="M0 58H480M0 176H480"/>'
-    '<path class="map-road" d="M60 0V300"/>'
-    '<path class="map-river" d="M0 128C90 112 170 150 250 132S400 96 480 104"/>'
-    '<path class="map-river map-river--canal" d="M300 176C262 198 236 230 222 300"/>'
-    '<path class="map-trail" d="M318 300C314 220 322 160 316 100S318 30 322 0"/>'
-    '<circle class="map-point" cx="317" cy="176" r="5"/><circle class="map-point" cx="320" cy="58" r="5"/>'
-    '<text class="map-label" x="74" y="48">86th St</text>'
-    '<text class="map-label map-label--place" x="336" y="44">Nora</text>'
-    '<text class="map-label map-label--river" x="74" y="100">White River</text>'
-    '<text class="map-label" transform="translate(48 292) rotate(-90)">Meridian St</text>'
-    '<text class="map-label map-label--place" x="334" y="206">Broad</text><text class="map-label map-label--place" x="334" y="228">Ripple</text>'
-    '<text class="map-label map-label--river" x="212" y="274" text-anchor="end">Canal</text>'
-    '<text class="map-label map-label--place" x="76" y="212">Meridian-</text><text class="map-label map-label--place" x="76" y="234">Kessler</text>'
-    '<text class="map-label map-label--trail" x="334" y="262">Monon</text><text class="map-label map-label--trail" x="334" y="284">Trail</text></svg>')
 MAPS['noblesville']=('<svg class="map map--noblesville" viewBox="0 0 480 300" aria-hidden="true" focusable="false">'
     '<rect class="map-ground" width="480" height="300"/>'
     '<path class="map-road map-road--minor" d="M0 60H480M0 270H480M420 0V300"/>'
@@ -159,12 +145,16 @@ COUNTY=('<svg class="map map--county" viewBox="0 0 480 360" role="img" aria-labe
     '<text class="map-label map-label--trail" x="340" y="254">Nickel</text><text class="map-label map-label--trail" x="340" y="276">Plate</text>'
     '<text class="map-label map-label--river" x="324" y="40">White River</text></svg>')
 
-AREAS=[('carmel','Carmel','Start here if established neighborhoods and time on the Monon are on your list.'),('westfield','Westfield','Compare new-build plans with existing homes, and put Grand Park on your map.'),('fishers','Fishers','Compare downtown routines with life closer to Fishers District.')]
-# Added after the three primary towns, which always stay first.
-MORE_AREAS=[('north-indianapolis','North Indianapolis','Meridian-Kessler, Broad Ripple and Nora: older homes, the Monon Trail and the Central Canal.'),('noblesville','Noblesville','Start at the courthouse square, then compare streets near the White River with newer neighborhoods.'),('zionsville','Zionsville','The Village’s brick Main Street, nearby parks and trails, and a range of home ages.')]
+AREAS=[('carmel','Carmel','Start here if established neighborhoods and time on the Monon are on your list.'),('westfield','Westfield','Compare new-build plans with existing homes, and put Grand Park on your map.'),('fishers','Fishers','Compare downtown routines with life closer to Fishers District.'),
+       ('north-indianapolis','North Indianapolis','Older homes from Meridian-Kessler to Nora, trail access in Broad Ripple, and homes around Geist.')]
+MORE_AREAS=[('noblesville','Noblesville','Start at the courthouse square, then compare streets near the White River with newer neighborhoods.'),('zionsville','Zionsville','The Village’s brick Main Street, nearby parks and trails, and a range of home ages.')]
 ALL_AREAS=AREAS+MORE_AREAS
-def towns(level='h2',items=None):
-    return '<div class="town-ledger">'+''.join(f'<article class="town town--{slug}"><div class="town-map">{MAPS[slug]}{MAP_NOTE}</div><div class="town-body"><{level} class="town-name"><a href="/areas/{slug}/">{city}</a></{level}><p>{desc}</p><p class="town-more" aria-hidden="true">Read the {city} guide <span>→</span></p></div></article>' for slug,city,desc in (items or AREAS))+'</div>'
+def towns(level='h2'):
+    return '<div class="town-ledger">'+''.join(
+        f'<article class="town"><{level} class="town-name"><a href="/areas/{slug}/">{city} '
+        f'<span aria-hidden="true">→</span></a></{level}><p>{desc}</p></article>'
+        for slug,city,desc in AREAS
+    )+'</div>'
 
 def more_towns():
     return ('<div class="more-towns"><p class="more-towns__label">More area guides</p><ul>'+''.join(f'<li><a href="/areas/{slug}/"><span class="more-towns__name">{city}</span><span class="more-towns__desc">{desc}</span><span class="more-towns__more" aria-hidden="true">Read the guide <span>→</span></span></a></li>' for slug,city,desc in MORE_AREAS)+'</ul></div>')
@@ -180,11 +170,6 @@ def picture(sizes,cls='portrait',priority=False,caption=''):
     cap=f'<figcaption>{caption}</figcaption>' if caption else ''
     return f'<figure class="{cls}"><picture><source type="image/webp" srcset="{webp}" sizes="{sizes}"><img src="/assets/portrait-nick-400.jpg" srcset="{jpg}" sizes="{sizes}" width="636" height="954"{pri} alt="Nick Giulioni seated and looking out a window."></picture>{cap}</figure>'
 
-# Work gallery: renders only when site.json "work_gallery" lists approved, metadata-stripped photos.
-# Each entry: {"id": "<file id>", "place": "...", "detail": "...", "alt": "..."}. Files live at
-# /assets/work/<id>-<800|1200|1600>.<avif|webp|jpg> (the number is the long edge). Order in the list is display order.
-# "work_gallery_credit" is an optional photo credit line; blank renders nothing.
-WORK_SIZES=[800,1200,1600]
 def jpeg_size(path):
     data=path.read_bytes(); i=2
     while i<len(data):
@@ -194,40 +179,14 @@ def jpeg_size(path):
         i+=2+length
     raise ValueError(path)
 
-def work_item(item,index):
-    files=[(ROOT/'assets/work'/f'{item["id"]}-{n}.jpg',n) for n in WORK_SIZES]
-    files=[(f,n) for f,n in files if f.exists()]
-    dims=[(jpeg_size(f),n) for f,n in files]
-    (w,h),largest=dims[-1]
-    shape='portrait' if h>w else 'landscape'
-    srcset=lambda ext: ', '.join(f'/assets/work/{item["id"]}-{n}.{ext} {dw}w' for (dw,_),n in dims)
-    if index==0: sizes='(max-width: 700px) 80vw, (max-width: 1100px) calc(100vw - 2.5rem), 790px'
-    elif shape=='portrait': sizes='(max-width: 700px) 36vw, (max-width: 1100px) 21vw, 390px'
-    else: sizes='(max-width: 700px) 80vw, (max-width: 1100px) 50vw, 390px'
-    pic=(f'<picture><source type="image/avif" srcset="{srcset("avif")}" sizes="{sizes}"><source type="image/webp" srcset="{srcset("webp")}" sizes="{sizes}">'
-        f'<img src="/assets/work/{item["id"]}-{dims[0][1]}.jpg" srcset="{srcset("jpg")}" sizes="{sizes}" width="{w}" height="{h}" alt="{e(item["alt"])}" loading="lazy" decoding="async"></picture>')
-    cap='<figcaption><span class="work-detail">'+e(item['detail'])+'</span><span class="work-place">'+e(item['place'])+'</span></figcaption>'
-    cls='work-item work-item--'+shape+(' work-item--feature' if index==0 else '')
-    return f'<li class="{cls}"><figure>{pic}{cap}</figure></li>'
-
-def gallery():
-    items=S.get('work_gallery') or []
-    if not items: return ''
-    credit=S.get('work_gallery_credit','').strip()
-    cells=''.join(work_item(item,i) for i,item in enumerate(items))
-    return ('<section class="work-gallery" aria-labelledby="work-gallery-title"><div class="work-head"><p class="section-label">Investing and renovation</p><h2 id="work-gallery-title">Properties I’ve worked on</h2>'
-        '<p>From my investing and renovation experience, in Indianapolis and the Bloomington area.</p></div>'
-        '<p class="work-count" aria-hidden="true">'+str(len(items))+' photos <span>· swipe for more</span></p><ul class="work-grid" tabindex="0" aria-label="Property photos">'+cells+'</ul>'
-        +(f'<p class="work-credit">Photos: {e(credit)}</p>' if credit else '')+'</section>')
-
 # Photo slots (all optional, all driven by site.json; an empty slot renders nothing or falls back):
 #   "hero_photo":   null | {"id","alt"}                                    -> /assets/nick/<id>-<size>.<ext>  (home hero; falls back to the existing portrait)
 #   "about_photos": [] | up to three {"id","alt","caption"?,"credit"?,"fit"?} -> /assets/nick/<id>-<size>.<ext>  (About page; "fit": "contain" = never crop)
 #   "area_photos":  {"<area-slug>": null | {"id","alt","caption","credit","license"?,"license_url"?,"source_url"?}} -> /assets/areas/<id>-<size>.<ext>
-# <size> is the long edge in pixels (any of 800, 1200, 1600, 2400 that exist); each size needs .avif, .webp and .jpg.
-SLOT_SIZES=[800,1200,1600,2400]
+# <size> is the long edge in pixels. Provide AVIF, WebP and JPEG at each available size.
+SLOT_SIZES=[440,600,800,1086,1200,1600,2400]
 NICK_DIR='nick'; AREA_DIR='areas'
-def photo(folder,item,sizes,cls,priority=False,with_caption=True):
+def photo_picture(folder,item,sizes,priority=False):
     found=[n for n in SLOT_SIZES if (ROOT/'assets'/folder/f'{item["id"]}-{n}.jpg').exists()]
     if not found: raise FileNotFoundError(f'assets/{folder}/{item["id"]}-<size>.jpg')
     for n in found:
@@ -237,8 +196,10 @@ def photo(folder,item,sizes,cls,priority=False,with_caption=True):
     (w,h),_=dims[-1]
     srcset=lambda ext: ', '.join(f'/assets/{folder}/{item["id"]}-{n}.{ext} {dw}w' for (dw,_),n in dims)
     load=' fetchpriority="high"' if priority else ' loading="lazy" decoding="async"'
-    pic=(f'<picture><source type="image/avif" srcset="{srcset("avif")}" sizes="{sizes}"><source type="image/webp" srcset="{srcset("webp")}" sizes="{sizes}">'
+    return (f'<picture><source type="image/avif" srcset="{srcset("avif")}" sizes="{sizes}"><source type="image/webp" srcset="{srcset("webp")}" sizes="{sizes}">'
         f'<img src="/assets/{folder}/{item["id"]}-{dims[0][1]}.jpg" srcset="{srcset("jpg")}" sizes="{sizes}" width="{w}" height="{h}" alt="{e(item["alt"])}"{load}></picture>')
+def photo(folder,item,sizes,cls,priority=False,with_caption=True):
+    pic=photo_picture(folder,item,sizes,priority)
     cap=''
     if with_caption and (item.get('caption') or item.get('credit')):
         credit=''
@@ -251,6 +212,34 @@ def photo(folder,item,sizes,cls,priority=False,with_caption=True):
         cap='<figcaption>'+(f'<span class="photo-caption">{e(item["caption"])}</span>' if item.get('caption') else '')+credit+'</figcaption>'
     return f'<figure class="{cls}">{pic}{cap}</figure>'
 
+def flip_pair(pair_id, sizes):
+    pair = S['work_gallery'][pair_id]
+    frames = []
+    for state in ('before', 'after'):
+        item = {'id': f'{pair_id}-{state}', 'alt': pair[state]}
+        frames.append(f'<div class="flip-frame"><p class="flip-label">{state.title()}</p>'
+                      + photo_picture('work', item, sizes) + '</div>')
+    caption = f'{e(pair["city"])} · {e(pair["room"])}'
+    return ('<figure class="flip-pair"><div class="flip-frames">' + ''.join(frames)
+            + f'</div><figcaption>{caption}</figcaption></figure>')
+
+
+FLIP_INLINE_SIZES = '(max-width: 700px) 46vw, (max-width: 900px) 30vw, 350px'
+FLIP_GALLERY_SIZES = '(max-width: 800px) 46vw, 290px'
+FLIP_LEAD_SIZES = '(max-width: 1296px) 46vw, 600px'
+
+
+def gallery(pair_ids, title, intro='', after=''):
+    if not pair_ids:
+        return ''
+    pairs = [flip_pair(pair_id, FLIP_LEAD_SIZES if i == 0 else FLIP_GALLERY_SIZES)
+             for i, pair_id in enumerate(pair_ids)]
+    return ('<section id="properties-worked-on" class="work-gallery" aria-labelledby="work-gallery-title">'
+            '<div class="work-head"><p class="section-label">Before and after</p>'
+            f'<h2 id="work-gallery-title">{e(title)}</h2>{intro}</div>'
+            '<div class="work-grid">' + ''.join(pairs) + '</div>' + after + '</section>')
+
+
 def hero_figure():
     item=S.get('hero_photo')
     if item: return photo(NICK_DIR,item,HERO_SIZES,'portrait hero-portrait',priority=True,with_caption=False)
@@ -261,6 +250,14 @@ def hero_figure():
 PAGE_WIDTH='calc(100vw - clamp(2.5rem, 8vw, 6rem))'
 ABOUT_STACK=600
 ABOUT_FITS={None,'cover','contain'}
+def arts_district_portrait():
+    item = S.get('hero_photo')
+    sizes = '(max-width: 700px) 168px, (max-width: 900px) 220px, 330px'
+    if item:
+        return photo(NICK_DIR, item, sizes, 'portrait arts-portrait', priority=True)
+    return picture(sizes, 'portrait arts-portrait', priority=True)
+
+
 def about_sizes(count,index):
     if count==1: return f'(max-width: 856px) {PAGE_WIDTH}, 760px'
     if count==3 and index==2: return f'(max-width: 1296px) {PAGE_WIDTH}, 1200px'
@@ -312,7 +309,7 @@ def page(path,title,description,h1,body,card='home',noindex=False,hero=False,kic
     for font in ['instrument-serif-latin-normal','instrument-sans-latin-wght']: head+=f'<link rel="preload" href="/assets/fonts/{font}.woff2" as="font" type="font/woff2" crossorigin>'
     if noindex: head+='<meta name="robots" content="noindex">'
     if path in ['/', '/about/']:
-        schema={'@context':'https://schema.org','@type':'RealEstateAgent','name':'Nick Giulioni','url':'https://giulioni.com/','email':S['email'],'telephone':'+1-463-223-9952','image':'https://giulioni.com/assets/portrait-nick-636.jpg','areaServed':[{'@type':'Place' if x=='North Indianapolis' else 'City','name':x+', Indiana'} for x in ['Carmel','Westfield','Fishers','North Indianapolis','Noblesville','Zionsville']],'worksFor':{'@type':'RealEstateAgent','name':'T&H Realty Services','telephone':'317-255-7767','address':{'@type':'PostalAddress','streetAddress':'760 E. 52nd St','addressLocality':'Indianapolis','addressRegion':'IN','postalCode':'46205'}}}
+        schema={'@context':'https://schema.org','@type':'RealEstateAgent','name':'Nick Giulioni','url':'https://giulioni.com/','email':S['email'],'telephone':'+1-463-223-9952','image':'https://giulioni.com/assets/portrait-nick-636.jpg','areaServed':[{'@type':'Place' if x=='North Indianapolis' else 'City','name':x+', Indiana'} for x in ['Carmel','Westfield','Fishers','North Indianapolis','Noblesville','Zionsville']],'worksFor':{'@type':'RealEstateAgent','name':'T&H Realty Services','address':{'@type':'PostalAddress','streetAddress':'760 E. 52nd St','addressLocality':'Indianapolis','addressRegion':'IN','postalCode':'46205'}}}
         head+='<script type="application/ld+json">'+json.dumps(schema)+'</script>'
     heading=''
     if not hero:
@@ -337,51 +334,127 @@ def media_entries():
             '      </div>\n    </article>')
     return '\n'.join(entries)
 
-HERO_SIZES='(max-width: 900px) calc(100vw - 2.5rem), (max-width: 1280px) 36vw, 460px'
-CALL_LINK='<p class="hero-call">Or call '+TEL+'</p>'
-FACTS=('<section class="facts" aria-label="At a glance"><div class="facts-grid"><ul class="facts-list">'
-    '<li class="fact"><span class="fact-figure">'+e(S['properties_touched'])+'</span><span class="fact-label">properties touched</span><span class="fact-note">From my investing and renovation experience.</span></li>'
-    '<li class="fact"><span class="fact-figure">Since 2017</span><span class="fact-label">investing in Central Indiana</span></li>'
-    '<li class="fact"><span class="fact-figure">Carmel</span><span class="fact-label">where I live</span></li></ul>'
-    '<div class="fact fact--podcast"><p class="fact-kicker">Podcast</p><p class="fact-quote">'+POD+'</p><a href="/podcast/">Podcast and earlier media</a></div></div></section>')
-HOME=('<section class="home-hero"><div class="hero-grid">'
+HERO_SIZES='(max-width: 460px) calc(100vw - 2.5rem), (max-width: 700px) 400px, (max-width: 1200px) 35vw, 414px'
+FACTS=(
+    '<section class="facts" aria-label="At a glance"><ul class="facts-list">'
+    f'<li class="fact"><span class="fact-figure">{e(S["properties_touched"])}</span>'
+    '<span class="fact-label">properties touched through my own portfolio and flips</span></li>'
+    '<li class="fact"><span class="fact-figure">Since 2017</span><span class="fact-label">Investing in Indianapolis</span></li>'
+    '<li class="fact"><span class="fact-figure">Renovation and new builds</span><span class="fact-label">Years running the work</span></li>'
+    '<li class="fact"><span class="fact-figure">Carmel</span><span class="fact-label">Where I live, serving the north side and suburbs</span></li>'
+    '</ul></section>'
+)
+RENOVATION_INTRO=(
+    "<p>When I walk a house, I see two versions of it: the one in front of me and the one it could be. "
+    "As an investor, I've bought homes that needed real work and planned the renovation myself.</p>"
+    '<ul class="renovation-notes">'
+    "<li><strong>For sellers</strong> We separate repairs worth doing before listing from changes a buyer may want to make their own way.</li>"
+    "<li><strong>For buyers</strong> We look past the finishes at systems, layout, and the cost of changes, alongside a professional inspection.</li>"
+    "<li><strong>For owners deciding</strong> If you're weighing selling, fixing up first, or renting, I'll walk you through all three.</li>"
+    '</ul>'
+)
+HOME=(
+    '<section class="home-hero"><div class="hero-grid">'
     '<div class="hero-content"><p class="page-kicker">Indiana real estate broker<span class="kicker-sep"> · </span><span class="kicker-firm">T&amp;H Realty Services</span></p>'
-    '<h1 class="hero-lede">Your next move in <em>Carmel, Westfield and Fishers</em></h1>'
-    '<p class="hero-targeting">I’m Nick Giulioni, an agent who has been on the other side. Buy or sell with an investor who knows what a house needs.</p>'
-    '<div class="hero-actions"><a class="btn btn-primary btn-large" href="/contact/">Request a consult</a><p class="hero-call">Or call '+TEL+'</p></div>'
-    '</div>'+hero_figure()+'</div></section>'
+    '<h1 class="hero-lede">I see what a house <em>needs.</em></h1>'
+    f"<p class=\"hero-targeting\">I'm Nick Giulioni. I've touched {e(S['properties_touched'])} properties as an Indianapolis investor since 2017, "
+    "and years of renovation and new-build work taught me to look past the finishes. "
+    "Now I help buyers and sellers in Carmel, Westfield, Fishers, and North Indianapolis, plus Noblesville and Zionsville.</p>"
+    '<div class="hero-actions"><a class="btn btn-primary btn-large" href="/contact/">Request a consult</a>'+BOOKING_SLOT
+    +HERO_PHONE+'</div></div>'+hero_figure()+'</div></section>'
     +FACTS+
-    '<section class="approach"><div class="approach-head"><p class="section-label">The approach</p><h2>A practical eye for <em>your next home</em></h2></div>'
-    '<p class="approach-lead">My background is in tech sales. I have been investing in Central Indiana since 2017. Years running renovation and new-build work taught me to look past finishes and ask what a property needs. I live in Carmel. Now I represent buyers and sellers in Carmel, Westfield, Fishers, North Indianapolis, Noblesville, and Zionsville, bringing that experience to the conversation.</p>'
-    '<div class="paths"><a class="path" href="/sell/"><span class="path-kicker">Selling</span><span class="path-title">Thinking about selling?</span><span class="path-text">Start with your timing, the condition of the home, and what you want to do next.</span><span class="path-arrow" aria-hidden="true">→</span></a>'
-    '<a class="path" href="/buy/"><span class="path-kicker">Buying</span><span class="path-title">Start with the right town</span><span class="path-text">Compare towns, home condition and new-build choices before narrowing the home list.</span><span class="path-arrow" aria-hidden="true">→</span></a></div></section>'
-    +gallery()+
-    '<section class="towns"><div class="towns-head"><div><p class="section-label">Area guides</p><h2>Find the town that fits <em>your day</em></h2></div><div class="towns-head__aside"><p>Choose the daily routine first. Then choose the home.</p><a class="text-link" href="/areas/">See every area guide</a></div></div>'+towns('h3')+more_towns()+'</section>'
-    +slot('sell-or-rent-home')+cta())
+    '<section class="approach"><h2>A practical eye for your next home</h2><div>'
+    '<p class="approach-lead">I spent about ten years leading sales in e-commerce before real estate became my work. '
+    'Since 2017 I’ve bought, held, renovated, and sold homes across Indianapolis. '
+    'Running renovation and new-build work taught me to ask what sits behind a finish. '
+    'I live in Carmel, and I bring that eye to every buyer and seller I work with.</p>'
+    '<a class="text-link" href="/about/">More about me</a></div></section>'
+    +gallery(
+        ['flip-01-indianapolis-kitchen', 'flip-04-indianapolis-living', 'flip-07-westfield-bathroom'],
+        'I see what a house needs.',
+        RENOVATION_INTRO,
+        '<div class="hero-actions"><a class="btn btn-primary" href="/contact/">Request a consult</a>'
+        '<a class="text-link" href="/about/#properties-worked-on">See all seven before-and-after pairs</a></div>',
+    )+
+    '<section class="home-paths"><h2>Buying or selling?</h2><div class="paths">'
+    '<a class="path" href="/sell/"><span class="path-title">Selling</span>'
+    '<span class="path-text">Before you list, let’s decide what’s worth fixing, what can wait, and whether selling or renting makes more sense.</span>'
+    '<span class="path-arrow" aria-hidden="true">→</span></a>'
+    '<a class="path" href="/buy/"><span class="path-title">Buying</span>'
+    '<span class="path-text">I’ll help you compare towns and see past the finishes, so you know what a house will really need.</span>'
+    '<span class="path-arrow" aria-hidden="true">→</span></a></div></section>'
+    '<section class="towns"><div class="towns-head"><h2>Find a place that fits your day</h2>'
+    '<div class="towns-head__aside"><a class="text-link" href="/areas/">See every area guide</a></div></div>'
+    +towns('h3')+more_towns()+'</section>'
+    +slot('sell-or-rent-home')
+    +section('The podcast', POD+' <a href="/podcast/">Podcast and earlier media</a>.')
+    +cta()
+)
 
-AREA_ACTIONS = '<a class="btn btn-primary btn-large" href="/contact/">Request a consult</a><p class="hero-call">'+AREA_TEL+'</p>'
+AREA_ACTIONS = '<a class="btn btn-primary btn-large" href="/contact/">Request a consult</a>'+BOOKING_SLOT+'<p class="hero-call">'+AREA_TEL+'</p>'
 SELLER_ACTIONS = ('<div class="hero-actions"><a class="btn btn-primary" href="/contact/">Request a seller consult</a>'
                   '<a class="hero-link" href="/sell/#sell-or-rent">Ask about sell or rent</a></div>')
 
 
-def area_page(slug, title, description, kicker, h1, lead, nearby, *sections):
+NORTH_NEIGHBORHOODS = [
+    ('meridian-kessler', 'Meridian-Kessler'),
+    ('broad-ripple', 'Broad Ripple'),
+    ('butler-tarkington', 'Butler-Tarkington'),
+    ('nora', 'Nora'),
+    ('geist', 'Geist'),
+]
+NORTH_JUMP_LINKS = (
+    '<nav class="neighborhood-nav" aria-label="North Indianapolis neighborhoods">'
+    '<p>Explore the neighborhoods</p><ul>'
+    + ''.join(f'<li><a href="#{slug}">{name} <span aria-hidden="true">↓</span></a></li>'
+              for slug, name in NORTH_NEIGHBORHOODS)
+    + '</ul></nav>'
+)
+
+
+def area_page(slug, title, description, kicker, h1, lead, nearby, *sections, art=None):
     body = '\n'.join([area_photo(slug), *sections, guide_cta(slug, nearby), cta(area=True)])
+    if art is None:
+        art = '<div class="page-header__art">'+MAPS[slug]+MAP_NOTE+'</div>'
     page(f'/areas/{slug}/', title, description, h1, body, card='areas', kicker=e(kicker),
          deck=e(lead, quote=False), actions=AREA_ACTIONS, extra=area_switch(slug),
-         art='<div class="page-header__art">'+MAPS[slug]+MAP_NOTE+'</div>', variant='area')
+         art=art, variant='area')
 
 
 def build():
-    page('/', 'Nick Giulioni | Carmel, Westfield and Fishers real estate broker', 'Buyer and seller help in Carmel, Westfield, Fishers, North Indianapolis, Noblesville, and Zionsville from an investor with renovation experience and T&H Realty Services broker.', '', HOME, hero=True)
-    page('/sell/', 'Selling a home in Carmel, Westfield or Fishers | Nick Giulioni', 'A personal seller consult, preparation advice and a sell-versus-rent review for your home in Carmel, Westfield, Fishers, North Indianapolis, Noblesville, and Zionsville.', 'Thinking about selling in Carmel, Westfield, or Fishers?',
-     section('A listing consult starts with listening','We talk through your goals, walk the property, and identify the questions that need answering before a listing.','lede-block')
-     +'<section class="pair"><div class="pair-item"><h2>Selling is one option</h2><p>Keeping a property means weighing rent, expenses, repair reserves, and the time you want to put into it. Selling means weighing preparation, timing, and what you would do with the proceeds. The numbers I share are not an appraisal.</p></div>'
-     '<div class="pair-item"><h2>Fix what matters</h2><p>Years running renovation and new-build work help me ask useful questions about condition. We can separate work worth pricing before a listing from changes a buyer may prefer to make. An older home and a new build deserve different preparation conversations.</p></div></section>'
-     +'<section class="process-panel"><h2>A clear process, with me directly</h2><div class="process-body"><p>I am newly licensed as a broker. I bring '+STAT+' from my investing and renovation experience, and I live in Carmel. We agree on priorities, review the pricing rationale together, and set a communication plan before moving forward.</p>'
-     '<p class="mgmt-referral">If you would rather keep the property and have it managed, I can introduce you to <a href="https://threaltyinc.com/">T&amp;H</a>.</p></div></section>'+slot('sell-or-rent-sell')+cta('Request a seller consult'),
-     card='sell', kicker='Indiana real estate broker<span class="kicker-sep"> · </span><span class="kicker-firm">T&amp;H Realty Services</span>', deck='Start with your timing, the condition of the home, and what you want to do next.', actions='<a class="btn btn-primary btn-large" href="/contact/">Request a seller consult</a><p class="hero-call">Or call '+TEL+'</p><a class="hero-link hero-link--quiet" href="#sell-or-rent">Ask about sell or rent</a>', art=picture('(max-width: 900px) 88px, 300px','portrait header-portrait'), variant='portrait')
-    page('/buy/', 'Buying a home in Carmel, Westfield or Fishers | Nick Giulioni', 'Compare towns, home condition and new-build choices with a personal buyer consult for Indianapolis’ north side and suburbs from Nick Giulioni.', 'Buying north of Indy? Start with the right town.', section('Choose your everyday routine','Start with where you need to be, what you want nearby, and how much house you want to look after. Compare <a href="/areas/carmel/">Carmel</a>, <a href="/areas/westfield/">Westfield</a>, and <a href="/areas/fishers/">Fishers</a>, or look at <a href="/areas/north-indianapolis/">north Indianapolis</a>, <a href="/areas/noblesville/">Noblesville</a> and <a href="/areas/zionsville/">Zionsville</a>, before narrowing the home list.','lede-block')+'<section class="pair"><div class="pair-item"><h2>Look beyond the finishes</h2><p>For an existing home, we can talk through condition, likely projects, and what to ask an inspector. For a new build, we can compare the base plan with options, timing, and the finished cost. My renovation background helps frame the questions; specialist inspections still matter.</p></div><div class="pair-item"><h2>What a buyer consult covers</h2><p>We discuss your budget, timing, location, and tolerance for projects. Then we agree on the next steps, including financing conversations and a plan for seeing homes. Live listing search comes later. For now, tell me what you are looking for.</p></div></section>'+cta('Request a buyer consult'),card='buy',kicker='Buying · Indianapolis north side &amp; suburbs',deck='Choose the everyday routine first. Then look beyond the finishes.',art='<div class="page-header__art">'+COUNTY+'</div>',variant='area')
-    page('/areas/', 'Carmel, Westfield, Fishers and nearby: where to live | Nick Giulioni', 'A practical starting point for choosing between Carmel, Westfield, Fishers, North Indianapolis, Noblesville, and Zionsville.', 'Carmel, Westfield, Fishers and nearby', '<section class="towns towns--index">'+towns(items=ALL_AREAS)+'</section>'+cta(),card='areas',kicker='Area guides · Central Indiana',deck='Choose the daily routine first. Then choose the home. Explore guides for Carmel, Westfield, Fishers, North Indianapolis, Noblesville, and Zionsville.',art='<div class="page-header__art">'+COUNTY+'</div>',variant='area')
+    page('/', 'Nick Giulioni | Real estate in Carmel and North Indianapolis', 'Buyer and seller help in Carmel, Westfield, Fishers, North Indianapolis, Noblesville, and Zionsville from an investor with renovation experience and T&H Realty Services broker.', '', HOME, hero=True)
+    page('/sell/', 'Selling a home on the north side of Indianapolis | Nick Giulioni',
+         'A personal seller consult, preparation advice and a sell-versus-rent review for your home in Carmel, Westfield, Fishers, North Indianapolis, Noblesville, and Zionsville.',
+         'Thinking about selling?',
+         section('A listing consult starts with listening',
+                 'We talk through your goals, walk the property, and identify the questions that need answering before a listing.', 'lede-block')
+         +'<section class="pair"><div class="pair-item"><h2>Selling is one option</h2><p>Keeping a property means weighing rent, expenses, repair reserves, and the time you want to put into it. Selling means weighing preparation, timing, and what you would do with the proceeds. The numbers I share are not an appraisal.</p></div>'
+         '<div class="pair-item"><h2>Fix what matters</h2><p>Years running renovation and new-build work help me ask useful questions about condition. We can separate work worth pricing before a listing from changes a buyer may prefer to make. An older home and a new build deserve different preparation conversations.</p>'
+         +flip_pair('flip-02-indianapolis-front', FLIP_INLINE_SIZES)+'</div></section>'
+         +'<section class="process-panel"><h2>A clear process, with me directly</h2><div class="process-body"><p>I am newly licensed as a broker. I bring '+STAT+' from my investing and renovation experience, and I live in Carmel. We agree on priorities, review the pricing rationale together, and set a communication plan before moving forward.</p>'
+         '<p class="mgmt-referral">If you would rather keep the property and have it managed, I can introduce you to <a href="https://threaltyinc.com/">T&amp;H</a>.</p></div></section>'
+         +slot('sell-or-rent-sell')+cta(),
+         card='sell', kicker='Indiana real estate broker<span class="kicker-sep"> · </span><span class="kicker-firm">T&amp;H Realty Services</span>',
+         deck='I help sellers in Carmel, Westfield, Fishers, North Indianapolis, Noblesville, and Zionsville decide what to fix and when to list.',
+         actions='<a class="btn btn-primary btn-large" href="/contact/">Request a consult</a>'+BOOKING_SLOT+HERO_PHONE+'<a class="hero-link hero-link--quiet" href="#sell-or-rent">Ask about sell or rent</a>',
+         variant='band')
+    page('/buy/', 'Buying a home in Carmel and North Indianapolis | Nick Giulioni',
+         'Compare towns, home condition and new-build choices with a personal buyer consult for Indianapolis’ north side and suburbs from Nick Giulioni.',
+         'Buying on the north side? Start with the area.',
+         section('Choose your everyday routine',
+                 'Compare <a href="/areas/carmel/">Carmel</a>, <a href="/areas/westfield/">Westfield</a>, <a href="/areas/fishers/">Fishers</a>, and <a href="/areas/north-indianapolis/">North Indianapolis</a>, plus <a href="/areas/noblesville/">Noblesville</a> and <a href="/areas/zionsville/">Zionsville</a>. Start with where you need to be and how much house you want to look after.', 'lede-block')
+         +'<section class="pair"><div class="pair-item"><h2>Look beyond the finishes</h2><p>For an existing home, we can talk through condition, likely projects, and what to ask an inspector. For a new build, we can compare the base plan with options, timing, and the finished cost. My renovation background helps me spot questions to bring to a professional inspection.</p>'
+         +flip_pair('flip-05-indianapolis-sunroom', FLIP_INLINE_SIZES)+'</div>'
+         '<div class="pair-item"><h2>What a buyer consult covers</h2><p>We discuss your budget, timing, location, and tolerance for projects. Then we agree on the next steps, including financing conversations and a plan for seeing homes.</p></div></section>'
+         +cta(), card='buy', kicker='Buying · Indianapolis north side &amp; suburbs',
+         deck='Choose the everyday routine first. Then look beyond the finishes.',
+         art='<div class="page-header__art">'+COUNTY+'</div>', variant='area')
+    page('/areas/', 'Carmel, Westfield, Fishers, and North Indianapolis real estate guides | Nick Giulioni',
+         'A practical starting point for choosing between Carmel, Westfield, Fishers, North Indianapolis, Noblesville, and Zionsville.',
+         'North side and north suburbs',
+         '<section class="towns towns--index">'+towns()+more_towns()+'</section>'+cta(),
+         card='areas', kicker='Area guides · Central Indiana',
+         deck='Compare the neighborhoods, the routes you’d use, and the homes you’ll find there.', variant='band')
 
     area_page(
         'carmel',
@@ -436,6 +509,7 @@ def build():
             "<h3>I'm moving to Carmel from out of state. Where do I start?</h3>"
             "<p>Start with a consult. Tell me how you want your week to look, and we'll narrow neighborhoods before we tour a single house.</p>",
         ),
+        art=arts_district_portrait(),
     )
 
     area_page(
@@ -466,6 +540,9 @@ def build():
         ),
         guide_section('Timing matters as much as repairs',
             "<p>With a builder, ask how selections, walkthroughs, and changes to the delivery schedule are handled. With an existing Westfield home, decide which projects have to happen before you move in and which can wait. I'll help turn those questions into a practical list before we tour.</p>",
+        ),
+        guide_section('A bathroom renovation in Westfield',
+            flip_pair('flip-07-westfield-bathroom', FLIP_INLINE_SIZES),
         ),
         guide_section('Selling a home in Westfield?',
             "<p>Selling an existing home in a town with a lot of new construction means buyers will compare your house with a builder's model. That's where prep matters.</p>"
@@ -511,6 +588,9 @@ def build():
             "<p>Visit downtown Fishers and Fishers District as two different destinations. The City of Fishers describes the Nickel Plate Trail as a 5-mile path that links neighborhoods, commercial areas, and the Nickel Plate District. Walk the part you'd actually use, and see how a particular home connects to it.</p>"
             '<p class="source">Source:<span class="source-list"><a href="https://fishersin.gov/nickel-plate-trail/">City of Fishers, Nickel Plate Trail</a></span></p>',
         ),
+        guide_section('Looking near the water?',
+            '<p>Geist Reservoir spans the Indianapolis and Fishers sides. If waterfront or nearby homes are part of your search, see <a href="/areas/north-indianapolis/#geist">what to check around Geist</a>.</p>',
+        ),
         guide_section('The house itself',
             "<p>Compare the spaces you'll use every day: the entry, the kitchen, a workspace, and the outdoor area. For an existing house, ask whether a change you have in mind is a simple finish update or a layout project. For a new home, compare the plan and lot you picked with the final written specification, not just the model you toured.</p>"
             f"<p>Liking the neighborhood doesn't tell you what the house needs. I've touched {e(S['properties_touched'])} properties through my own portfolio and flipping, so we can list the work you can see, the questions for the inspector, and the projects you could put off. If the home is still being built, ask how the warranty and unfinished items are handled after handover.</p>",
@@ -544,26 +624,35 @@ def build():
 
     area_page(
         'north-indianapolis',
-        'North Indianapolis Real Estate: Meridian-Kessler, Broad Ripple, Nora | Nick Giulioni',
-        'Buying or selling an older home in Meridian-Kessler, Broad Ripple, or Nora? Nick Giulioni is an agent and investor who has renovated Indianapolis homes. Request a consult.',
+        'North Indianapolis Real Estate: Meridian-Kessler, Broad Ripple, Nora, Geist | Nick Giulioni',
+        "Buying or selling on Indy's north side? Nick Giulioni is an agent and investor who knows what older homes need. Meridian-Kessler, Broad Ripple, Butler-Tarkington, Nora, and Geist.",
         'Area guide · Marion County, Indiana',
-        'North Indianapolis real estate: Meridian-Kessler, Broad Ripple, and Nora',
-        "The north side of Indianapolis is where older homes have real character, and real to-do lists. I'm Nick, an Indiana real estate broker with T&H Realty Services. I've renovated homes in Indianapolis as an investor, so I know how to look past a fresh coat of paint and figure out what a house actually needs.",
+        'North Indianapolis real estate: older homes, real character, and what they need',
+        "The north side of Indianapolis is full of older homes with character and a to-do list. I've renovated Indianapolis homes as an investor, so I can help you see past the finishes and plan for what a house actually needs.",
         'Comparing the north side with nearby areas?',
-        guide_section('Three neighborhoods, three routines',
-            '<h3>Meridian-Kessler</h3>'
-            "<p>Meridian-Kessler takes its name from its western and northern edges, Meridian Street and Kessler Boulevard. The Monon Trail runs along its east side, and 38th Street marks the south. It's known for tree-lined streets and older homes in a range of styles. If that architecture draws you in, walk a few blocks instead of judging from listing photos, and notice how each street connects to the shops and errands you'd actually use.</p>"
+        guide_section('Explore five neighborhoods',
+            '<h3 id="meridian-kessler">Meridian-Kessler</h3>'
+            "<p>Between Meridian Street, Kessler Boulevard, the Monon Trail, and 38th Street, Meridian-Kessler has tree-lined streets and older homes in a range of styles. Walk a few blocks and notice how each street connects to the shops and errands you'd actually use.</p>"
             '<p class="source">Source:<span class="source-list"><a href="https://indyencyclopedia.org/meridian-kessler/">Encyclopedia of Indianapolis, Meridian-Kessler</a></span></p>',
-            '<h3>Broad Ripple</h3>'
+            '<h3 id="broad-ripple">Broad Ripple</h3>'
             "<p>Broad Ripple Village sits where the Monon Trail and the Central Canal Towpath meet, with shops and restaurants close together. The towpath follows the historic Central Canal toward downtown. Visit at the times you'd really be there, including a weekend evening and a quiet weekday morning.</p>"
             '<p class="source">Sources:<span class="source-list"><a href="https://parks.indy.gov/facilities/central-canal-towpath-trail/">Indy Parks, Central Canal Towpath Trail</a><a href="https://www.visitindy.com/directory/monon-trail/">Visit Indy, Monon Trail</a></span></p>',
-            '<h3>Nora</h3>'
-            "<p>Nora is farther north, around Westfield Boulevard and 86th Street, where the area grew up around an old post office and store. Today it mixes established neighborhoods with nearby shopping. Drive the routes you'd use most, at the hours you'd use them, before you compare individual homes.</p>"
+            '<h3 id="butler-tarkington">Butler-Tarkington</h3>'
+            "<p>Just west of Meridian Street and next to Butler University, Butler-Tarkington grew as a residential neighborhood in the early 1900s. It takes its name from the university and author Booth Tarkington. Compare older homes street by street, and check how each one connects to the canal and the routes you'd use.</p>"
+            '<p class="source">Source:<span class="source-list"><a href="https://indyencyclopedia.org/butler-tarkington/">Encyclopedia of Indianapolis, Butler-Tarkington</a></span></p>',
+            '<h3 id="nora">Nora</h3>'
+            "<p>Nora is farther north, around Westfield Boulevard and 86th Street, near the Carmel line. It mixes established neighborhoods with nearby shopping. Drive the routes you'd use most, at the hours you'd use them, before you compare homes.</p>"
             '<p class="source">Source:<span class="source-list"><a href="https://indyencyclopedia.org/nora/">Encyclopedia of Indianapolis, Nora</a></span></p>',
+            '<h3 id="geist">Geist</h3>'
+            "<p>Geist Reservoir sits mostly in northeast Indianapolis and southeast Fishers. You’ll find waterfront homes and neighborhoods off the water. If water access matters to you, ask about shoreline, dock, and HOA rules for the specific property.</p>"
+            '<p class="source">Source:<span class="source-list"><a href="https://en.wikipedia.org/wiki/Geist_Reservoir">Wikipedia, Geist Reservoir</a></span></p>',
+            '<p><strong>Also nearby.</strong> Castleton, around 82nd Street and I-69, is a useful landmark for the northeast side.</p>'
+            '<p class="source">Source:<span class="source-list"><a href="https://indyencyclopedia.org/castleton/">Encyclopedia of Indianapolis, Castleton</a></span></p>',
         ),
-        guide_section('An older home deserves a closer look',
+        guide_section('Older homes deserve a closer look',
             '<p>An older home may have been updated more than once. Ask what was changed, when, and whether the work was permitted. Keep the inspection focused on systems, not just finishes: roof, electrical, plumbing, foundation, and heating and cooling.</p>'
             f"<p>A charming front porch doesn't tell you whether the layout works for how you live now. Compare the floor plan, storage, parking, and outdoor space with your daily life. I've touched {e(S['properties_touched'])} properties through my own portfolio and flipping, so we can list what you'd change and how big each project is before you write an offer.</p>",
+            flip_pair('flip-03-indianapolis-interior', FLIP_INLINE_SIZES),
             prose=True,
         ),
         guide_section('Selling an older home on the north side?',
@@ -579,19 +668,23 @@ def build():
         guide_section('Before you commit',
             '<p><strong>Walk the trail and drive the routes.</strong> If trail access matters, walk from the home to the nearest entrance, then drive your commute at your normal hours.</p>'
             '<p><strong>Confirm the school district for the address.</strong> North side addresses can fall in different districts, including Indianapolis Public Schools and the Metropolitan School District of Washington Township. Look up the specific address.</p>'
+            '<p>Addresses around Geist can also fall in different districts. Confirm enrollment for the specific property with the school district.</p>'
             '<div class="guide-item"><p class="source">Sources:<span class="source-list"><a href="https://www.myips.org/">Indianapolis Public Schools</a><a href="https://www.msdwt.k12.in.us/">MSD of Washington Township</a></span></p></div>',
             prose=True,
         ),
         guide_section('North Indianapolis questions, answered',
             '<h3>Do you work in Meridian-Kessler, Broad Ripple, and Nora?</h3>'
             '<p>Yes. I help buyers and sellers across the north side of Indianapolis, along with Carmel, Westfield, Fishers, Noblesville, and Zionsville.</p>',
-            "<h3>I've renovated homes before. Why does that matter to me as a buyer?</h3>"
+            '<h3>How does your renovation experience help me as a buyer?</h3>'
             "<p>Because I can help you tell cosmetic projects from expensive ones, and plan for the house you'll actually live with.</p>",
             '<h3>Can I sell my older home as is?</h3>'
             "<p>Sometimes that's the right call. We'll compare selling as is, making updates first, and renting, so you can decide with the full picture.</p>",
             '<h3>Which neighborhood is right for me?</h3>'
             "<p>That depends on your routine. Tell me how you want your week to look, and we'll narrow it down together.</p>",
+            '<h3>Do you work around Geist?</h3>'
+            '<p>Yes. I help buyers and sellers around Geist, on both the Indianapolis and Fishers sides.</p>',
         ),
+        art=NORTH_JUMP_LINKS,
     )
 
     area_page(
@@ -691,9 +784,23 @@ def build():
         ),
     )
 
-    page('/about/', 'About Nick Giulioni | Indiana real estate broker, T&H Realty Services', 'Meet Nick Giulioni, a Carmel-based Indiana broker with investing and renovation experience serving buyers and sellers.', 'An agent with an investor’s eye',section('Who I help','I help buyers and sellers in Carmel, Westfield, Fishers, North Indianapolis, Noblesville, and Zionsville think through their next move, including homes that need work and owners deciding whether to sell or keep a property.','lede-block')+about_photos()+section('From tech sales to Indiana homes','My background is in tech sales leadership. I have been investing in Central Indiana since 2017, with '+STAT+'. Years running renovation and new-build work taught me to ask what sits behind a finish and what a project might require. I live in Carmel and am newly licensed as an Indiana real estate broker.')+section('The podcast',POD+' <a href="https://indyreiwiththrealty.podbean.com/">Listen to the show</a>.')+section('My brokerage','I am affiliated with T&amp;H Realty Services.')+section('Careful numbers','I build and use Central Indiana market data through <a href="https://ballpark.build">Ballpark</a> to support careful numbers and better questions about a property. Estimates are a starting point for a conversation, not an appraisal.')+gallery()+cta(),card='about',kicker='About · Carmel, Indiana',art=picture('(max-width: 900px) 88px, 300px','portrait header-portrait'),variant='portrait')
+    page('/about/', 'About Nick Giulioni | Indiana real estate broker, T&H Realty Services',
+         'Meet Nick Giulioni, a Carmel-based Indiana broker with investing and renovation experience serving buyers and sellers.',
+         'An agent with an investor’s eye',
+         section('Sales', 'I grew up in Los Angeles and studied business at USC Marshall. I spent about ten years in e-commerce sales, including leadership roles at Razer, Corsair, and Meta Reality Labs. That taught me to listen first, know the numbers, and follow through.')
+         +section('Investing', 'In 2017 I started buying Indianapolis rentals, at first from out of state. My experience includes '+STAT+' through my own portfolio and flips. I moved to the Indy area in 2020, lived in Fishers, and now live in Carmel.')
+         +section('Renovation', 'Years running renovation and new-build work taught me how a project really goes, from what a repair costs in time and money to what buyers notice and what can wait. Those are things listing photos rarely show.')
+         +section('Working with me now', "I'm newly licensed as a broker and I bring experience buying, renovating, renting, and selling homes myself. "
+                  +POD+' <a href="/podcast/">Podcast and earlier media</a>.')
+         +about_photos()
+         +gallery(S['work_gallery'], 'Properties I’ve worked on')
+         +section('My brokerage', 'I am affiliated with T&amp;H Realty Services.')
+         +section('Careful numbers','I build and use Central Indiana market data through <a href="https://ballpark.build">Ballpark</a> to support careful numbers and better questions about a property. Estimates are a starting point for a conversation, not an appraisal.')
+         +cta(), card='about', kicker='About · Carmel, Indiana',
+         deck="I'm Nick Giulioni, an Indiana real estate broker with T&amp;H Realty Services. I help buyers and sellers in Carmel, Westfield, Fishers, North Indianapolis, Noblesville, and Zionsville, especially when a house needs work or an owner is deciding whether to sell or keep it.",
+         art=arts_district_portrait(), variant='portrait')
     CONTACT_CARD=('<aside class="contact-aside" aria-label="Contact Nick directly"><div class="contact-id">'+picture('(max-width: 900px) 56px, 88px','portrait contact-portrait')+'<div><p class="contact-aside__name">Nick Giulioni</p><p class="contact-aside__role">Indiana real estate broker, <span class="nowrap">T&amp;H Realty Services</span></p></div></div><div class="contact-line"><a class="contact-call" href="'+S['phone_tel']+'">Call '+S['phone_display']+'</a><a class="contact-email" href="mailto:'+S['email']+'"><span class="contact-email__label">Email</span><span class="contact-email__addr">'+S['email']+'</span></a></div><p class="contact-aside__note">I respond personally, <span class="nowrap">usually the same day.</span></p></aside>')
-    page('/contact/', 'Request a consult | Nick Giulioni', 'Request a buyer, seller or sell-versus-rent consult with Nick Giulioni in Central Indiana.', 'Request a consult', '<section class="contact-layout"><div class="contact-form-card">'+form('contact')+'</div></section>', kicker='Buyer, seller or sell-versus-rent', deck='Tell me what you are considering. We can work out the next step together.', art=CONTACT_CARD, variant='contact')
+    page('/contact/', 'Request a consult | Nick Giulioni', 'Request a buyer, seller or sell-versus-rent consult with Nick Giulioni in Central Indiana.', 'Request a consult', '<section class="contact-layout"><div class="contact-form-card">'+BOOKING_SLOT+form('contact')+'</div></section>', kicker='Buyer, seller or sell-versus-rent', deck='Tell me what you are considering. We can work out the next step together.', art=CONTACT_CARD, variant='contact')
     page('/contact/thanks/', 'Thank you | Nick Giulioni', 'Your consult request has been received.', 'Thanks. I will reply personally, usually the same day.', '<section class="plain"><p><a href="/">Back home</a></p></section>',noindex=True,variant='band')
     page('/contact/error/', 'Request not sent | Nick Giulioni', 'Contact Nick directly if your consult request could not be sent.', 'That did not go through', '<section class="plain"><p>Please email <a href="mailto:'+S['email']+'">'+S['email']+'</a> or call <a href="'+S['phone_tel']+'">'+S['phone_display']+'</a>.</p><p><a href="/">Back home</a></p></section>',noindex=True,variant='band')
     page('/privacy/', 'Privacy | Nick Giulioni', 'How Nick Giulioni uses and protects information submitted through the consult form.', 'Privacy', section('Your request','Effective November 18, 2026. The form collects your name, email, phone, city or address, intent, message, and consent, along with the page source and receipt time. I use this information to reply to your consult request. The email notification is the stored record for now.')+section('Contact and consent','Your consent covers calls, emails, and texts from Nick about your request. Message and data rates may apply. Reply STOP to opt out of texts. Consent is only for responding to this request; it does not enroll you in a campaign. You can also contact me directly by email or phone.')+section('Processing and deletion','Vercel provides hosting for the site and processes submissions. Resend processes the email notification, and the Quo text service processes the text notification. Your data is not sold or shared for marketing. To request deletion, email <a href="mailto:'+S['email']+'">'+S['email']+'</a>.'),kicker='Privacy policy',variant='band')

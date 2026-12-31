@@ -52,6 +52,12 @@ class SiteTests(unittest.TestCase):
         self.assertEqual(len(titles),len(set(titles)))
         self.assertEqual(len(descriptions),len(set(descriptions)))
 
+    def test_rendered_pages_do_not_use_old_properties_count(self):
+        paths = sorted(ROOT.rglob('*.html'))
+        stale = [str(path.relative_to(ROOT)) for path in paths
+                 if '300+' in unescape(path.read_text())]
+        self.assertEqual(stale, [], 'Old properties count in rendered HTML')
+
     def test_shared_footer_contact_and_copy(self):
         footers = []
         for url,text in self.pages.items():
@@ -65,6 +71,10 @@ class SiteTests(unittest.TestCase):
                 self.assertIn('760 E. 52nd St',text)
                 self.assertIn('317-255-7767',text)
                 self.assertIn('T&amp;H Realty Services',text)
+                self.assertNotIn('317-255-7767', text[:text.index('<footer')])
+                place = re.search(r'class="site-name__place">(.*?)</span></span>', text).group(1)
+                self.assertEqual(re.sub('<[^>]*>', '', place),
+                                 'Carmel · Westfield · Fishers · North Indianapolis')
                 self.assertIn({'src':'/assets/equal-housing.svg','width':'28','height':'28','alt':'Equal Housing Opportunity'},m.attrs('img'))
                 self.assertEqual({a['href'] for a in m.attrs('a') if a.get('href','').startswith('tel:')},{self.site['phone_tel']})
                 self.assertIn('mailto:'+self.site['email'],text)
@@ -193,7 +203,7 @@ class SiteTests(unittest.TestCase):
                 m = Markup(text)
                 h1 = re.search(r'<h1[^>]*>(.*?)</h1>', text).group(1)
                 self.assertIn('real estate', h1)
-                self.assertNotRegex(unescape(text), r'(?i)realtor|®|—|200\+')
+                self.assertNotRegex(unescape(text), r'(?i)realtor|®|—')
                 self.assertIn(self.site['properties_touched'] + ' properties', text)
                 self.assertEqual(set(re.findall(r'(?:\(\d{3}\) \d{3}-\d{4}|\b\d{3}-\d{3}-\d{4}\b)', text)),
                                  {'(463) 223-9952', '317-255-7767'})
@@ -212,7 +222,8 @@ class SiteTests(unittest.TestCase):
                 self.assertIn('<h2>Before you commit</h2>', school)
                 self.assertIn('class="source"', school)
                 self.assertIn('questions, answered</h2>', faq)
-                self.assertIn(faq.count('<h3>'), [3, 4])
+                faq_counts = (5,) if slug == 'north-indianapolis' else (3, 4)
+                self.assertIn(faq.count('<h3>'), faq_counts)
                 nearby = re.search(r'<section class="guide-cta">.*?</section>', text, re.S).group()
                 self.assertEqual({a['href'] for a in Markup(nearby).attrs('a')},
                                  {'/areas/'} | {f'/areas/{s}/' for s in AREA_SLUGS if s != slug})
@@ -234,7 +245,6 @@ class SiteTests(unittest.TestCase):
             for item in items: self.assertRegex(item,r'^<span>.*</span>$')
 
     def test_area_guides_keep_primary_towns_first(self):
-        primary=['carmel','westfield','fishers']
         def order(fragment):
             found=re.findall(r'href="/areas/([a-z-]+)/"',fragment)
             seen=[]
@@ -247,7 +257,11 @@ class SiteTests(unittest.TestCase):
                 self.assertEqual(order(footer),AREA_SLUGS)
                 menu=re.search(r'<div class="nav-menu">.*?</div>',text,re.S).group()
                 self.assertEqual(order(menu),AREA_SLUGS)
-        self.assertEqual(order(re.search(r'<div class="town-ledger">.*?</section>',self.pages['/areas/'],re.S).group())[:6],AREA_SLUGS)
+        for url in ('/', '/areas/'):
+            featured = re.findall(r'<article class="town">(.*?)</article>', self.pages[url])
+            self.assertEqual([order(row) for row in featured], [[slug] for slug in AREA_SLUGS[:4]])
+            more = re.search(r'<div class="more-towns">.*?</ul>', self.pages[url], re.S).group()
+            self.assertEqual(order(more), AREA_SLUGS[4:])
         self.assertNotIn('Coming later',self.pages['/areas/'])
         for slug in AREA_SLUGS:
             text=self.pages['/areas/'+slug+'/']
@@ -263,13 +277,13 @@ class SiteTests(unittest.TestCase):
         if not self.site.get('about_photos'): self.assertNotIn('about-photos',self.pages['/about/'])
         for slug in AREA_SLUGS:
             if not self.site['area_photos'][slug]: self.assertNotIn('town-photo',self.pages['/areas/'+slug+'/'])
-        sample={'id':'1602-w-76th-pl-exterior','alt':'Sample alt','caption':'Sample caption','credit':'Sample Credit','license':'CC BY 4.0','license_url':'https://creativecommons.org/licenses/by/4.0/','source_url':'https://example.org/photo'}
+        sample={'id':'flip-01-indianapolis-kitchen-after','alt':'Sample alt','caption':'Sample caption','credit':'Sample Credit','license':'CC BY 4.0','license_url':'https://creativecommons.org/licenses/by/4.0/','source_url':'https://example.org/photo'}
         html=rs.photo('work',sample,'100vw','town-photo__figure')
-        for needle in ['type="image/avif"','type="image/webp"','.jpg 1600w','alt="Sample alt"','Sample caption','Photo: <a href="https://example.org/photo">Sample Credit</a>','CC BY 4.0</a>','loading="lazy"']:
+        for needle in ['type="image/avif"','type="image/webp"','.jpg 1200w','alt="Sample alt"','Sample caption','Photo: <a href="https://example.org/photo">Sample Credit</a>','CC BY 4.0</a>','loading="lazy"']:
             self.assertIn(needle,html)
         rs.NICK_DIR=rs.AREA_DIR='work'
         self.assertIn('fetchpriority="high"',rs.photo('work',sample,'100vw','x',priority=True))
-        rs.S=dict(rs.S,area_photos={'carmel':sample},about_photos=[sample,sample,sample],hero_photo={'id':'1602-w-76th-pl-exterior','alt':'Hero alt'})
+        rs.S=dict(rs.S,area_photos={'carmel':sample},about_photos=[sample,sample,sample],hero_photo=dict(sample,alt='Hero alt'))
         self.assertIn('class="town-photo"',rs.area_photo('carmel'))
         self.assertEqual(rs.area_photo('westfield'),'')
         with self.assertRaises(ValueError): rs.S=dict(rs.S,area_photos={'carmel':dict(sample,credit='')}); rs.area_photo('carmel')
@@ -291,19 +305,18 @@ class SiteTests(unittest.TestCase):
         spec=importlib.util.spec_from_file_location('render_site',ROOT/'tools/render_site.py')
         rs=importlib.util.module_from_spec(spec); spec.loader.exec_module(rs)
         expected={
-            'hero-01':[(533,800),(800,1200),(1067,1600)],
-            'about-nick-diane-01':[(640,800),(960,1200),(1280,1600)],
-            'about-family-01':[(640,800),(960,1200),(1280,1600)],
-            'about-solo-02':[(800,534),(1200,800),(1600,1067)],
+            'hero-arts-district':{800:(533,800),1086:(724,1086)},
+            'about-nick-diane-01':{800:(640,800),1200:(960,1200),1600:(1280,1600)},
+            'about-family-01':{800:(640,800),1200:(960,1200),1600:(1280,1600)},
         }
         for id,dimensions in expected.items():
-            for n,dim in zip([800,1200,1600],dimensions):
+            for n,dim in dimensions.items():
                 self.assertEqual(rs.jpeg_size(ROOT/f'assets/nick/{id}-{n}.jpg'),dim)
                 for ext in ['avif','webp','jpg']:
                     self.assertTrue((ROOT/f'assets/nick/{id}-{n}.{ext}').is_file())
         about=self.pages['/about/']
         section=re.search(r'<section class="about-photos.*?</section>',about).group()
-        self.assertEqual(section.count('<figure'),3)
+        self.assertEqual(section.count('<figure'),2)
         self.assertEqual([a['alt'] for a in Markup(section).attrs('img')],[p['alt'] for p in self.site['about_photos']])
         family_item=next(p for p in self.site['about_photos'] if p['id']=='about-family-01')
         self.assertEqual(family_item.get('fit'),'contain')
@@ -327,22 +340,24 @@ class SiteTests(unittest.TestCase):
 
     def test_work_gallery_slot(self):
         items=self.site['work_gallery']
-        self.assertIsInstance(items,list)
-        credit=self.site.get('work_gallery_credit','')
+        self.assertEqual(len(items), 7)
+        expected_pairs = {
+            '/': 3, '/about/': 7, '/buy/': 1, '/sell/': 1,
+            '/areas/north-indianapolis/': 1, '/areas/westfield/': 1,
+        }
         for url,text in self.pages.items():
             with self.subTest(url=url):
-                if not items or url not in ['/','/about/']:
-                    self.assertNotIn('work-gallery',text)
-                else:
-                    self.assertEqual(text.count('<li class="work-item'),len(items))
-                    self.assertEqual('class="work-credit"' in text,bool(credit.strip()))
-                    for item in items: self.assertIn('alt="'+item['alt']+'"',text)
-        ids=[item['id'] for item in items]
-        self.assertEqual(len(ids),len(set(ids)))
-        for item in items:
-            for key in ['id','place','detail','alt']: self.assertTrue(item.get(key),key)
-            for ext in ['avif','webp','jpg']:
-                self.assertTrue(list((ROOT/'assets/work').glob(item['id']+'-*.'+ext)),item['id']+' '+ext)
+                pairs = re.findall(r'<figure class="flip-pair">.*?</figure>', text)
+                self.assertEqual(len(pairs), expected_pairs.get(url, 0))
+                for pair in pairs:
+                    self.assertEqual(re.findall(r'class="flip-label">(\w+)</p>', pair), ['Before', 'After'])
+                    self.assertRegex(pair, r'<figcaption>(Indianapolis|Westfield) · [A-Za-z ]+</figcaption>')
+                    self.assertEqual(len(Markup(pair).attrs('img')), 2)
+        for pair_id, item in items.items():
+            for state in ('before', 'after'):
+                self.assertIn('alt="'+escape(item[state])+'"', self.pages['/about/'])
+                for ext in ('avif', 'webp', 'jpg'):
+                    self.assertTrue((ROOT/'assets/work'/f'{pair_id}-{state}-440.{ext}').is_file())
 
     def test_image_metadata_and_cards(self):
         for path in (ROOT/'assets').rglob('*'):
