@@ -113,7 +113,20 @@ class SiteTests(unittest.TestCase):
         for url,text in self.pages.items():
             self.assertEqual(text.count('class="mgmt-referral"'),int(url=='/sell/'))
             self.assertEqual(text.count('https://threaltyinc.com/'),int(url=='/sell/'))
-            self.assertEqual(text.count('https://ballpark.build'),int(url=='/about/'))
+            ballpark_links = [a['href'] for a in Markup(text).attrs('a')
+                              if a.get('href', '').startswith('https://ballpark.build')]
+            if url in ['/', '/sell/']:
+                self.assertEqual(ballpark_links, ['https://ballpark.build/giulioni'], url)
+                slot = re.search(r'<section id="sell-or-rent".*?</section>', text, re.S).group()
+                self.assertIn(
+                    '<p class="sell-or-rent__caveat">This is not an instant appraisal.</p>'
+                    '<div class="sell-or-rent__note"><a class="btn owner-calculator" '
+                    'href="https://ballpark.build/giulioni">Compare selling and renting</a>'
+                    '<p>Run your own numbers on Ballpark. No email needed unless you ask me to follow up.</p></div>',
+                    slot,
+                )
+            else:
+                self.assertEqual(ballpark_links, ['https://ballpark.build'] if url == '/about/' else [], url)
         appearances = self.site['podcast_appearances']
         podcast = self.pages['/podcast/']
         self.assertEqual(len(Markup(podcast).attrs('article')), 12)

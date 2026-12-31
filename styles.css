@@ -272,6 +272,10 @@ em { font-style: italic; }
 .steps li::before { content: counter(step); font-family: var(--serif); font-size: 1.5rem; line-height: 1; color: var(--brick-light); }
 .sell-or-rent__intro .sell-or-rent__caveat { margin: 1.5rem 0 0; font-size: 1rem; }
 .sell-or-rent__intro .sell-or-rent__note { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--on-dark-line); font-size: .9375rem; color: var(--on-dark); font-weight: 500; }
+.owner-calculator { color: var(--green); background: var(--on-dark); text-align: center; }
+.owner-calculator:hover { color: var(--green); background: var(--brick-light); }
+.owner-calculator:focus-visible { outline-color: var(--brick-light); }
+.sell-or-rent__note p { color: var(--on-dark-soft); margin: .75rem 0 0; max-width: 36ch; }
 .sell-or-rent__embed { background: var(--card); color: var(--ink); border-radius: var(--radius); padding: clamp(1.5rem, 3vw, 2.5rem); box-shadow: 0 30px 60px -30px rgba(0, 0, 0, .55); }
 .sell-or-rent__embed .consult-form { margin: 0; }
 

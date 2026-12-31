@@ -52,7 +52,9 @@ def form(source,review=False):
 def slot(source):
     return ('<section id="sell-or-rent" class="sell-or-rent"><div class="sell-or-rent__intro"><p class="section-label">A decision before a listing</p><h2>Sell it or rent it?</h2>'
         '<ol class="steps"><li><span>Tell me the address.</span></li><li><span>I compare what it could sell for with what it could rent for.</span></li><li><span>I send it to you myself.</span></li></ol>'
-        '<p class="sell-or-rent__caveat">This is not an instant appraisal.</p></div>'
+        '<p class="sell-or-rent__caveat">This is not an instant appraisal.</p>'
+        '<div class="sell-or-rent__note"><a class="btn owner-calculator" href="https://ballpark.build/giulioni">Compare selling and renting</a>'
+        '<p>Run your own numbers on Ballpark. No email needed unless you ask me to follow up.</p></div></div>'
         '<div class="sell-or-rent__embed">'+form(source,True)+'</div></section>')
 
 def section(title,text,cls='editorial'): return '<section class="'+cls+'"><h2>'+title+'</h2><p>'+text+'</p></section>'
