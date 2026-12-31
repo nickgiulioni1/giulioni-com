@@ -51,7 +51,11 @@ function createHandler({ env = process.env, fetcher = globalThis.fetch, now = Da
       const data = Object.fromEntries([...params].map(([key, value]) => [key, value.trim()]));
       const lengths = { name: 100, email: 254, phone: 40, location: 300, intent: 40, message: 2000, source: 50, consent: 3 };
       if (Object.entries(lengths).some(([key, max]) => (data[key] || '').length > max)) return finish(false, 'invalid fields');
-      if (!data.name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email || '') || /[\r\n]/.test(data.name + data.email + data.phone) || !/^[+()\d\s.\-]+$/.test(data.phone || '') || !/^\d{10,11}$/.test((data.phone || '').replace(/\D/g, '')) || data.consent !== 'yes' || !INTENTS.has(data.intent) || !SOURCES.has(data.source)) return finish(false, 'invalid fields');
+      const { email: replyTo = '', phone = '' } = data;
+      if (!data.name || (!replyTo && !phone) || /[\r\n]/.test(data.name + replyTo + phone)) return finish(false, 'invalid fields');
+      if (replyTo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(replyTo)) return finish(false, 'invalid fields');
+      if (phone && (!/^[+()\d\s.\-]+$/.test(phone) || !/^\d{10,11}$/.test(phone.replace(/\D/g, '')))) return finish(false, 'invalid fields');
+      if (data.consent !== 'yes' || !INTENTS.has(data.intent) || !SOURCES.has(data.source)) return finish(false, 'invalid fields');
       if (data.source.startsWith('sell-or-rent-') && (!data.location || data.intent !== 'Sell or rent review')) return finish(false, 'address required');
       if (ENV.some(key => !env[key])) return finish(false, 'notifications not configured');
       const time = now();
@@ -62,13 +66,13 @@ function createHandler({ env = process.env, fetcher = globalThis.fetch, now = Da
       bucket.count += 1;
       limits.set(ip, bucket);
       const received = new Intl.DateTimeFormat('en-US', { dateStyle: 'full', timeStyle: 'long', timeZone: 'America/Indianapolis' }).format(new Date(time));
-      const text = ['Name: ' + data.name, 'Email: ' + data.email, 'Phone: ' + data.phone, 'City or address: ' + (data.location || ''), 'Intent: ' + data.intent, 'Message: ' + (data.message || ''), 'Consent: yes', 'Source: ' + data.source, 'Received: ' + received].join('\n');
-      const email = await fetcher('https://api.resend.com/emails', { method: 'POST', signal: AbortSignal.timeout(8000), headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: env.NOTIFY_EMAIL_FROM, to: [env.NOTIFY_EMAIL_TO], reply_to: data.email, subject: 'Consult request: ' + data.intent + ', ' + data.source, text }) });
+      const text = ['Name: ' + data.name, 'Email: ' + replyTo, 'Phone: ' + phone, 'City or address: ' + (data.location || ''), 'Intent: ' + data.intent, 'Message: ' + (data.message || ''), 'Consent: yes', 'Source: ' + data.source, 'Received: ' + received].join('\n');
+      const email = await fetcher('https://api.resend.com/emails', { method: 'POST', signal: AbortSignal.timeout(8000), headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: env.NOTIFY_EMAIL_FROM, to: [env.NOTIFY_EMAIL_TO], reply_to: replyTo || undefined, subject: 'Consult request: ' + data.intent + ', ' + data.source, text }) });
       if (!email.ok) return finish(false, 'email failed');
       const marker = data.source.startsWith('sell-or-rent-') ? 'address_check' : 'consult';
       let status = 'email sent; text failed';
       try {
-        const sms = await fetcher('https://api.quo.com/v1/messages', { method: 'POST', signal: AbortSignal.timeout(5000), headers: { Authorization: env.QUO_API_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: env.QUO_FROM_NUMBER, to: [env.NOTIFY_SMS_TO], content: `${data.name}: ${data.intent}, ${data.source}, ${data.phone}` }) });
+        const sms = await fetcher('https://api.quo.com/v1/messages', { method: 'POST', signal: AbortSignal.timeout(5000), headers: { Authorization: env.QUO_API_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: env.QUO_FROM_NUMBER, to: [env.NOTIFY_SMS_TO], content: [data.name + ': ' + data.intent, data.source, phone].filter(Boolean).join(', ') }) });
         if (sms.ok) status = 'sent';
       } catch { /* The email already went through. */ }
       return finish(true, status, marker);

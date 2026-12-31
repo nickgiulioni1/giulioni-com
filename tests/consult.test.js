@@ -27,6 +27,22 @@ function setup(extra = {}) {
 test('honeypot accepts silently without notifications', async () => { const { handler, calls } = setup(); assert.equal(await submit(handler, { company_website: 'filled' }), '/contact/thanks/'); assert.equal(calls.length, 0); });
 test('required consent fails closed', async () => { const { handler, calls } = setup(); assert.equal(await submit(handler, { consent: '' }), '/contact/error/'); assert.equal(calls.length, 0); });
 test('valid input sends email and text with reply address and source', async () => { const { handler, calls, logs } = setup(); assert.equal(await submit(handler), '/contact/thanks/'); assert.equal(calls.length, 2); assert.equal(calls[1].url, 'https://api.quo.com/v1/messages'); assert.equal(calls[0].reply_to, fields.email); assert.match(calls[0].text, /Source: contact/); assert.match(calls[1].content, /Sample Visitor: Buy, contact/); assert.equal(logs.length, 1); assert.equal(logs[0][1], 'sent'); });
+test('contact and sell-or-rent forms accept either contact method', async () => {
+  for (const source of ['contact', 'sell-or-rent-home', 'sell-or-rent-sell']) {
+    const { handler, calls } = setup();
+    const shared = source === 'contact' ? { source } : {
+      source, intent: 'Sell or rent review', location: 'Sample property',
+    };
+    assert.equal(await submit(handler, { ...shared, email: '', phone: '' }), '/contact/error/');
+    assert.equal(calls.length, 0);
+    const { email, ...phoneOnly } = { ...fields, ...shared };
+    assert.equal(await submit(handler, {}, { body: phoneOnly }), '/contact/thanks/');
+    assert.equal(Object.hasOwn(calls[0], 'reply_to'), false);
+    assert.equal(await submit(handler, { ...shared, phone: '' }), '/contact/thanks/');
+    assert.equal(calls[2].reply_to, email);
+    assert.equal(calls.length, 4);
+  }
+});
 test('missing configuration sends nothing', async () => { const { handler, calls, logs } = setup({ env: {} }); assert.equal(await submit(handler), '/contact/error/'); assert.equal(calls.length, 0); assert.equal(logs[0][1], 'notifications not configured'); });
 test('email failure is an error and skips text', async () => { let n=0; const { handler } = setup({ fetcher: async () => { n++; return { ok: false }; } }); assert.equal(await submit(handler), '/contact/error/'); assert.equal(n, 1); });
 test('text failure preserves successful email', async () => { let n=0; const { handler } = setup({ fetcher: async () => { if (++n === 2) throw Error('offline'); return { ok: true }; } }); assert.equal(await submit(handler), '/contact/thanks/'); });
@@ -48,7 +64,8 @@ test('production successes carry a distinct short-lived marker for each form sub
   const { handler } = setup();
   const ids = new Set();
   for (const [host, values, marker] of [
-    ['giulioni.com', {}, 'consult'],
+    ['giulioni.com', { email: '' }, 'consult'],
+    ['giulioni.com', { phone: '' }, 'consult'],
     ['giulioni.com', { source: 'sell-or-rent-home', intent: 'Sell or rent review', location: '123 Test St' }, 'address_check'],
     ['www.giulioni.com', { source: 'sell-or-rent-sell', intent: 'Sell or rent review', location: '123 Test St' }, 'address_check'],
   ]) {
@@ -67,6 +84,7 @@ test('only confirmed production submissions set analytics markers', async () => 
   const down = setup({ fetcher: async () => ({ ok: false }) });
   for (const [response, location] of [
     [await submitResponse(handler, { company_website: 'filled' }, prod), '/contact/thanks/'],
+    [await submitResponse(handler, { email: '', phone: '' }, prod), '/contact/error/'],
     [await submitResponse(handler, { consent: '' }, prod), '/contact/error/'],
     [await submitResponse(handler, { source: 'sell-or-rent-sell', intent: 'Sell or rent review' }, prod), '/contact/error/'],
     [await submitResponse(down.handler, {}, prod), '/contact/error/'],

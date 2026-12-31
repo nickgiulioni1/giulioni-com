@@ -58,15 +58,27 @@ class SiteTests(unittest.TestCase):
                  if '300+' in unescape(path.read_text())]
         self.assertEqual(stale, [], 'Old properties count in rendered HTML')
 
+    def test_rendered_pages_do_not_ship_pending_case_study_copy(self):
+        pending = [url for url, text in self.pages.items()
+                   if '[CASE STUDY COPY PENDING NICK]' in unescape(text)]
+        self.assertEqual(pending, [], 'Replace the pending case study caption in site.json and regenerate the HTML.')
+
     def test_shared_footer_contact_and_copy(self):
         footers = []
         for url,text in self.pages.items():
             with self.subTest(url=url):
                 m=Markup(text)
+                header = re.search(r'<header class="site-header">.*?</header>',text,re.S).group()
                 footer = re.search(r'<footer class="site-footer">.*?</footer>',text,re.S).group()
-                # Area guides give the same visible phone number an action label.
-                footers.append(footer.replace(' aria-label="Call or text (463) 223-9952"', ''))
+                phone_label = ''
+                if url.startswith('/areas/') and url != '/areas/':
+                    phone_label = f' aria-label="Call or text {self.site["phone_display"]}"'
+                phone_link = f'href="{self.site["phone_tel"]}"{phone_label}>{self.site["phone_display"]}</a>'
+                self.assertEqual(header.count('<a class="header-phone" '+phone_link), 1)
+                self.assertEqual(footer.count('<a '+phone_link), 1)
+                footers.append(footer.replace(phone_label, '') if phone_label else footer)
                 self.assertLess(text.index('</main>'),text.index('<footer'))
+                self.assertIn(f'href="{self.site["phone_tel"]}"', text[text.index('<main'):text.index('</main>')])
                 self.assertIn('class="disclosure"',text)
                 self.assertIn('760 E. 52nd St',text)
                 self.assertIn('317-255-7767',text)
@@ -96,7 +108,10 @@ class SiteTests(unittest.TestCase):
                 self.assertEqual(m.attrs('form')[0]['method'],'post')
                 self.assertEqual(m.attrs('form')[0]['action'],'/api/consult')
                 fields={a.get('name'):a for tag,a in m.tags if tag in ['input','textarea']}
-                for field in ['name','email','phone','consent']: self.assertIn('required',fields[field])
+                for field in ['name','consent']: self.assertIn('required',fields[field])
+                for field in ['email','phone']:
+                    self.assertNotIn('required',fields[field])
+                    self.assertEqual(fields[field]['aria-describedby'], fields['source']['value']+'-contact-help')
                 self.assertNotIn('checked',fields['consent'])
                 self.assertEqual(fields['company_website']['tabindex'],'-1')
                 self.assertEqual(fields['company_website']['autocomplete'],'off')
@@ -127,6 +142,14 @@ class SiteTests(unittest.TestCase):
                 )
             else:
                 self.assertEqual(ballpark_links, ['https://ballpark.build'] if url == '/about/' else [], url)
+            bookings = [a for a in Markup(text).attrs('a') if a.get('href', '').startswith('https://cal.com/')]
+            expected = {self.site['booking']['intro']['url']}
+            if url in ['/', '/sell/']:
+                expected.add(self.site['booking']['sell_or_rent']['url'])
+            self.assertEqual({a['href'] for a in bookings}, expected, url)
+            for link in bookings:
+                self.assertEqual(link.get('target'), '_blank')
+                self.assertEqual(link.get('rel'), 'noopener')
         appearances = self.site['podcast_appearances']
         podcast = self.pages['/podcast/']
         self.assertEqual(len(Markup(podcast).attrs('article')), 12)
@@ -157,7 +180,8 @@ class SiteTests(unittest.TestCase):
                 self.assertEqual(len(ids),len(set(ids)))
                 self.assertFalse(m.attrs('iframe'))
                 schema = [{'type': 'application/ld+json'}] if url in ('/', '/about/') else []
-                self.assertEqual(m.attrs('script'), [{'defer': None, 'src': '/assets/analytics.js'}] + schema)
+                consult = [{'src': '/assets/consult-form.js', 'defer': None}] if m.attrs('form') else []
+                self.assertEqual(m.attrs('script'), [{'defer': None, 'src': '/assets/analytics.js'}] + schema + consult)
                 for tag,a in m.tags:
                     self.assertFalse(any(k.startswith('on') or k=='style' for k in a))
                     for key in ['href','src']:
@@ -177,6 +201,11 @@ class SiteTests(unittest.TestCase):
             self.assertEqual([a['name'] for a in schema['areaServed']][:3],['Carmel, Indiana','Westfield, Indiana','Fishers, Indiana'])
         self.assertIn('fetchpriority="high"',self.pages['/'])
         self.assertIn('<picture>',self.pages['/'])
+
+    def test_analytics_uses_the_automatic_page_view(self):
+        analytics = (ROOT/'assets'/'analytics.js').read_text()
+        self.assertNotRegex(analytics, r"""gtag\(\s*['"]event['"]\s*,\s*['"]page_view['"]""")
+        self.assertRegex(analytics, r"""gtag\(\s*['"]config['"]\s*,\s*GA4_MEASUREMENT_ID\s*\)""")
 
     def test_headers_and_deploy_exclusions(self):
         headers={h['key']:h['value'] for h in self.config['headers'][0]['headers']}
